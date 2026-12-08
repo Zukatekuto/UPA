@@ -81,7 +81,7 @@ function makeMap(host,o={}){
  host.addEventListener("wheel",e=>{e.preventDefault();cancelAnimationFrame(anim);const r=host.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,Math.exp(-Math.max(-60,Math.min(60,e.deltaY))*.006))},{passive:false});
  host.addEventListener("dblclick",e=>{if(e.target.closest(".mpin,.mctl,.mpop"))return;const r=host.getBoundingClientRect();zoomTo(e.clientX-r.left,e.clientY-r.top,2)});
  host.addEventListener("keydown",e=>{if(e.target!==host)return;const m={ArrowLeft:[60,0],ArrowRight:[-60,0],ArrowUp:[0,60],ArrowDown:[0,-60]}[e.key];if(m){e.preventDefault();tx+=m[0];ty+=m[1];clampP();req()}else if(e.key==="+"||e.key==="=")zoomAt(W/2,H/2,1.6);else if(e.key==="-")zoomAt(W/2,H/2,1/1.6)});
- host.querySelector(".mctl").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const z=+b.dataset.z;if(z)zoomTo(W/2,H/2,z>0?1.8:1/1.8);else{const bx=selBox(),vis=pins.filter(p=>!p.dot);if(bx)fitBox(...bx,40,17,true,pulse);else fitPts(vis.length?vis.map(p=>[p.lat,p.lng]):[],70,16.3,true,pulse)}});
+ host.querySelector(".mctl").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const z=+b.dataset.z;if(z)zoomTo(W/2,H/2,z>0?1.8:1/1.8);else{const bx=selBox(),vis=pins.filter(p=>!p.dot);if(bx)fitBox(...bx,40,17);else fitPts(vis.length?vis.map(p=>[p.lat,p.lng]):[],70,16.3)}});
  pl.addEventListener("click",e=>{const b=e.target.closest(".mpin");if(b&&o.onPin)o.onPin(b.dataset.id)});
  pl.addEventListener("mouseover",e=>{const b=e.target.closest(".mpin");if(b&&o.onHover)o.onHover(b.dataset.id)});
  pl.addEventListener("mouseout",e=>{if(e.target.closest(".mpin")&&o.onHover)o.onHover(null)});

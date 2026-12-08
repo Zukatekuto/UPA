@@ -8,28 +8,44 @@ const {esc,peso,ic,FI}=U,$=s=>document.querySelector(s),$$=s=>[...document.query
 const {CATS,AMEN,AREAS}=window.UPA_DATA;
 const CFG=window.UPA_AI_CONFIG||{};
 const EP={groq:"https://api.groq.com/openai/v1/chat/completions",openrouter:"https://openrouter.ai/api/v1/chat/completions"};
-const online=()=>!!(CFG.apiKey&&EP[CFG.provider||"groq"]);
-const MODELS=[CFG.model||"openai/gpt-oss-120b",...(CFG.fallbackModels||[])].filter((m,i,a)=>m&&a.indexOf(m)===i);
+/* every model UPA AI may use, in order: the main provider's models, then an optional backup provider */
+const BK=CFG.backup||{};
+const MODELS=[...(CFG.apiKey&&EP[CFG.provider||"groq"]?[CFG.model||"openai/gpt-oss-120b",...(CFG.fallbackModels||[])].map(m=>(CFG.provider||"groq")+"|"+m):[]),
+ ...(BK.apiKey&&EP[BK.provider]?(BK.models||[]).map(m=>BK.provider+"|"+m):[])].filter((m,i,a)=>m&&!m.endsWith("|")&&a.indexOf(m)===i);
+const online=()=>MODELS.length>0;
 let model=(()=>{try{const m=sessionStorage.getItem("upa_ai_model");return MODELS.includes(m)?m:MODELS[0]}catch(e){return MODELS[0]}})();
-const modelName=()=>{const m=model.toLowerCase();return /gpt-oss-120b/.test(m)?"GPT-OSS 120B":/gpt-oss-20b/.test(m)?"GPT-OSS 20B":/qwen/.test(m)?"Qwen":/llama-3\.3|70b/.test(m)?"Llama 3.3 70B":/llama/.test(m)?"Llama":m.split("/").pop()};
+const modelName=()=>{const m=(model||"").split("|").pop().toLowerCase();return /gpt-oss-120b/.test(m)?"GPT-OSS 120B":/gpt-oss-20b/.test(m)?"GPT-OSS 20B":/qwen/.test(m)?"Qwen":/llama-3\.3|70b/.test(m)?"Llama 3.3 70B":/llama/.test(m)?"Llama":m.split("/").pop()};
 const SPARK=ic(FI.sparkle);
 const BRGY=(window.UPA_MAP.G?.brgy||[]).map(b=>b.n);
 
 /* ---------- AI client (OpenAI-compatible, streaming) ---------- */
-/* tries the configured model, then each fallback model if the service says a model is gone */
+/* Free models have a per-minute token limit each, so a busy model is skipped for a while and the
+   next one answers (each model has its own limit). Only if every model is busy for more than a few
+   seconds does UPA AI fall back to offline answers. */
+const cool={};
+const resetMs=h=>{const v=h.get("retry-after");if(v&&isFinite(+v))return +v*1000;const t=h.get("x-ratelimit-reset-tokens")||h.get("x-ratelimit-reset-requests")||"";
+ let ms=0;for(const [,n,u] of t.matchAll(/([\d.]+)(ms|h|m|s)/g))ms+=+n*({ms:1,s:1e3,m:6e4,h:36e5}[u]);return ms||20000};
+const busy=m=>(cool[m]||0)>Date.now();
 async function llm(messages,opt={}){let last;
- for(const m of [model,...MODELS.filter(x=>x!==model)]){try{const out=await llm1(m,messages,opt);if(m!==model){model=m;try{sessionStorage.setItem("upa_ai_model",m)}catch(e){}}return out}
-  catch(e){last=e;if(!(e.status===404||(e.status===400&&/model/i.test(e.message))))throw e}}
- throw last}
-async function llm1(mdl,messages,{json=false,onToken,max=700,signal}={}){
+ for(let round=0;round<2;round++){
+  const free=MODELS.filter(m=>!busy(m));   // the main model first whenever it has room again
+  for(const m of free){try{const out=await llm1(m,messages,opt);if(m!==model){model=m;try{sessionStorage.setItem("upa_ai_model",m)}catch(e){}document.dispatchEvent(new Event("upa:aimodel"))}return out}
+   catch(e){last=e;if(e.name==="AbortError")throw e;
+    if(e.status===429||e.status>=500||!e.status){cool[m]=Date.now()+Math.min(e.wait||20000,10*6e4);continue}
+    if(e.status===404||(e.status===400&&/model|decommission|not found/i.test(e.message)))continue;throw e}}
+  const soon=Math.min(...MODELS.map(m=>cool[m]||0))-Date.now();
+  if(round||soon>9000)break;opt.onWait?.();await new Promise(r=>setTimeout(r,Math.max(400,soon+250)))}
+ throw last||Object.assign(new Error("The free AI limit was reached for now (429). Try again in a minute."),{status:429})}
+async function llm1(id,messages,{json=false,onToken,max=550,signal}={}){
+ const [prov,mdl]=id.split("|"),key=prov===(CFG.provider||"groq")&&CFG.apiKey?CFG.apiKey:BK.apiKey;
  const body={model:mdl,messages,temperature:json?0:CFG.temperature??.4,max_tokens:max,stream:!!onToken};
- if(/gpt-oss/i.test(mdl)&&(CFG.provider||"groq")==="groq")body.reasoning_effort="low";
- if(/qwen3/i.test(mdl)&&(CFG.provider||"groq")==="groq")body.reasoning_effort="none";
+ if(/gpt-oss/i.test(mdl)&&prov==="groq")body.reasoning_effort="low";
+ if(/qwen3/i.test(mdl)&&prov==="groq")body.reasoning_effort="none";
  if(json)body.response_format={type:"json_object"};
- const headers={"Content-Type":"application/json","Authorization":"Bearer "+CFG.apiKey};
- if(CFG.provider==="openrouter"){headers["HTTP-Referer"]=location.origin&&location.origin!=="null"?location.origin:"https://upa.local";headers["X-Title"]="UPA Daet Rentals"}
- const r=await fetch(EP[CFG.provider||"groq"],{method:"POST",headers,body:JSON.stringify(body),signal});
- if(!r.ok){let m="";try{m=(await r.json()).error?.message||""}catch(e){}const err=new Error(r.status===401?"The AI key was refused (401). Check apiKey in config/ai-config.js.":r.status===429?"The free AI limit was reached for now (429). Try again in a minute.":"AI service error "+r.status+(m?": "+m:""));err.status=r.status;throw err}
+ const headers={"Content-Type":"application/json","Authorization":"Bearer "+key};
+ if(prov==="openrouter"){headers["HTTP-Referer"]=location.origin&&location.origin!=="null"?location.origin:"https://upa.local";headers["X-Title"]="UPA Daet Rentals"}
+ const r=await fetch(EP[prov],{method:"POST",headers,body:JSON.stringify(body),signal});
+ if(!r.ok){let m="";try{m=(await r.json()).error?.message||""}catch(e){}const err=new Error(r.status===401?"The AI key was refused (401). Check apiKey in config/ai-config.js.":r.status===429?"The free AI limit was reached for now (429). Try again in a minute.":"AI service error "+r.status+(m?": "+m:""));err.status=r.status;if(r.status===429)err.wait=resetMs(r.headers);throw err}
  if(!onToken){const d=await r.json();return d.choices?.[0]?.message?.content||""}
  const rd=r.body.getReader(),dec=new TextDecoder();let buf="",out="";
  for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
@@ -37,6 +53,7 @@ async function llm1(mdl,messages,{json=false,onToken,max=700,signal}={}){
    try{const t=JSON.parse(p).choices?.[0]?.delta?.content;if(t){out+=t;onToken(out)}}catch(e){}}}
  return out}
 
+document.addEventListener("upa:aimodel",()=>document.querySelectorAll(".aimn").forEach(e=>{e.textContent=modelName()+" · online"}));
 /* ---------- understanding a request (offline parser) ---------- */
 const num=(s,k)=>{let n=parseFloat(String(s).replace(/,/g,""));if(k||(/k$/i.test(s)))n*=1000;return Math.round(n)};
 function parse(text){const t=" "+String(text).toLowerCase().replace(/[“”"]/g," ")+" ",p={f:[]};
@@ -159,7 +176,7 @@ function Chat(host,{full=false,onClose}={}){
  const KEY="upa_ai_chat";let hist=[];try{hist=JSON.parse(sessionStorage.getItem(KEY))||[]}catch(e){}
  let ctx=null,busy=false,ctrl=null;
  host.innerHTML=`<div class="aichat${full?" full":""}">
-  <div class="aihead"><span class="aiav">${SPARK}</span><div class="aiw"><b>UPA AI</b><small><i class="dot ${online()?"on":""}"></i>${online()?modelName()+" · online":"Offline mode · built-in answers"}</small></div>
+  <div class="aihead"><span class="aiav">${SPARK}</span><div class="aiw"><b>UPA AI</b><small><i class="dot ${online()?"on":""}"></i><span class="aimn">${online()?modelName()+" · online":"Offline mode · built-in answers"}</span></small></div>
    <button class="iconbtn sm" data-ai="new" aria-label="New chat" title="New chat">${ic("M12 5v14M5 12h14")}</button>${onClose?`<button class="iconbtn sm" data-ai="close" aria-label="Close UPA AI">${ic("M6 6l12 12M18 6L6 18")}</button>`:""}</div>
   <div class="ailog" role="log" aria-live="polite" aria-label="Conversation with UPA AI"></div>
   <div class="aisugg"></div>
@@ -179,9 +196,9 @@ function Chat(host,{full=false,onClose}={}){
   const typing=document.createElement("div");typing.className="aim bot";typing.innerHTML=`<span class="aiav sm">${SPARK}</span><div class="aib"><span class="dots3"><i></i><i></i><i></i></span></div>`;log.appendChild(typing);scroll();
   let msg;
   if(online()){try{ctrl=new AbortController();const b=typing.querySelector(".aib");
-    const raw=await llm([{role:"system",content:sysPrompt(ctx)},...hist.slice(-10).map(m=>({role:m.role,content:m.content+(m.ids&&m.ids.length?` [[ids: ${m.ids.join(", ")}]]`:"")}))],{onToken:s=>{b.innerHTML=md(splitIds(s).text)+'<span class="caret"></span>';scroll()},signal:ctrl.signal});
+    const raw=await llm([{role:"system",content:sysPrompt(ctx)},...hist.slice(-6).map(m=>({role:m.role,content:m.content+(m.ids&&m.ids.length?` [[ids: ${m.ids.join(", ")}]]`:"")}))],{onToken:s=>{b.innerHTML=md(splitIds(s).text)+'<span class="caret"></span>';scroll()},signal:ctrl.signal});
     const s=splitIds(raw);msg={role:"assistant",content:s.text||"Sorry, I couldn't come up with an answer. Try asking another way.",ids:s.ids.filter(id=>U.byId(id)).slice(0,3)}}
-   catch(e){const o=offline(text,ctx);msg={role:"assistant",...o,content:o.text,note:"The AI model couldn't be reached ("+(e.message||"network error")+"), so this answer came from offline mode."}}}
+   catch(e){const o=offline(text,ctx);msg={role:"assistant",...o,content:o.text,note:e.status===429?"The free AI models are all busy for a moment (per-minute limit), so this answer came from offline mode. Online answers come back within a minute.":"The AI model couldn't be reached ("+(e.message||"network error")+"), so this answer came from offline mode."}}}
   else{await new Promise(r=>setTimeout(r,450+Math.random()*450));const o=offline(text,ctx);msg={role:"assistant",...o,content:o.text}}
   typing.remove();delete msg.text;hist.push(msg);save();const el=bubble(msg);
   if(!online()&&!matchMedia("(prefers-reduced-motion: reduce)").matches){el.querySelector(".aib").classList.add("typein")}

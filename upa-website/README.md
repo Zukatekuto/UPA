@@ -50,10 +50,14 @@ Where AI is used:
    places in Daet (Good deal / Fair price / Above typical).
 4. **Listing writer** in the landlord dashboard: "Write with UPA AI" drafts the description.
 
-The models run on Groq's free API: **GPT-OSS 120B** first, then Qwen and GPT-OSS 20B
-if a model is unavailable. (Groq has retired its Llama chat models, so these
-open-weight models take their place.) Without an API key everything runs in
-**offline mode**, a built-in engine.
+The models run on Groq's free API: **GPT-OSS 120B** first, then Qwen and GPT-OSS 20B.
+(Groq has retired its Llama chat models, so these open-weight models take their place.)
+On the free plan each model allows about 8,000 tokens a minute and 1,000 requests a
+day, and one question uses about 2,000 tokens. When a model reaches its limit, UPA AI
+switches to the next one at once and goes back to the main model when it has room.
+Only if all of them are busy does it answer from **offline mode**, a built-in engine
+(also used when there is no key). For more room, add an OpenRouter key under `backup`
+in `config/ai-config.js`, or turn on Groq's pay-as-you-go plan.
 
 To set or change the key:
 

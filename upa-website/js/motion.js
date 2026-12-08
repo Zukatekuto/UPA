@@ -24,13 +24,17 @@ function count(el){const end=parseFloat(el.dataset.count);if(!isFinite(end)||RM)
  const fmt=v=>pre+Math.round(v).toLocaleString("en-PH")+txt.replace(/^[^\d]*[\d,.]+/,"");
  const step=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);el.textContent=fmt(end*e);if(k<1)requestAnimationFrame(step);else el.textContent=txt};requestAnimationFrame(step)}
 
-/* rotating word in the hero: the old word rolls up and out, the new one rolls up into place */
+/* rotating word in the hero: typed out letter by letter, then deleted and replaced by the next word */
 const rot=document.querySelector(".rot");
-if(rot){const words=rot.dataset.words.split("|");let i=0;
- const widthOf=t=>{const m=rot.cloneNode();m.textContent=t;m.style.cssText="position:absolute;visibility:hidden;width:auto";rot.parentNode.appendChild(m);const w=m.getBoundingClientRect().width;m.remove();return w};
- if(!RM)setInterval(()=>{if(document.hidden)return;i=(i+1)%words.length;const nw=widthOf(words[i]);rot.style.width=rot.getBoundingClientRect().width+"px";void rot.offsetWidth;rot.classList.add("out");rot.style.width=nw+"px";
-  setTimeout(()=>{rot.textContent=words[i];rot.classList.remove("out");rot.classList.add("enter");
-   requestAnimationFrame(()=>requestAnimationFrame(()=>rot.classList.remove("enter")))},420)},2800)}
+if(rot&&!RM){const words=rot.dataset.words.split("|");let i=0,txt=words[0];
+ const wait=ms=>new Promise(r=>setTimeout(r,ms)),show=t=>{rot.textContent=t||"\u200b"};
+ (async()=>{await wait(2400);for(;;){
+   if(document.hidden){await wait(500);continue}
+   rot.classList.add("typing");
+   while(txt.length){txt=txt.slice(0,-1);show(txt);await wait(55)}
+   await wait(260);i=(i+1)%words.length;const w=words[i];
+   for(let k=1;k<=w.length;k++){txt=w.slice(0,k);show(txt);await wait(95)}
+   rot.classList.remove("typing");await wait(2200)}})()}
 
 /* header gets a shadow once you scroll */
 const nav=document.querySelector(".nav");

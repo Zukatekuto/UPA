@@ -1,7 +1,6 @@
 /* UPA AI settings (the assistant, AI search and listing writer).
 
-   UPA AI uses free open-weight AI models through Groq's free API:
-   GPT-OSS 120B first, then Qwen if that model isn't available.
+   UPA AI uses free open-weight AI models through Groq's free API.
    Without a key it still works in "offline mode": a built-in engine that reads
    the listings and answers common questions, so the site can be shown offline.
 
@@ -10,6 +9,14 @@
    2. Open "API Keys", click "Create API Key", copy the key (starts with gsk_).
    3. Paste it below as apiKey and save.
 
+   FREE LIMITS: on Groq's free plan each model allows about 8,000 tokens per
+   minute and 1,000 requests per day (one question uses roughly 2,000 tokens).
+   UPA AI rotates between the models below: when one is busy, the next one
+   answers, and it goes back to the main model when it has room again.
+   To change a model, put any chat model ID from https://console.groq.com/docs/models
+   in "model" or "fallbackModels". For more room, add a backup provider below,
+   or turn on Groq's pay-as-you-go plan (Settings > Billing) for much higher limits.
+
    IMPORTANT: a key placed here can be seen by anyone who opens the website's
    files. That's fine for a class demo on your own laptop. For a public website,
    move the call to a small server (for example a Cloudflare Worker) instead. */
@@ -17,6 +24,15 @@ window.UPA_AI_CONFIG = {
   provider: "groq",                  // "groq" or "openrouter"
   apiKey: "",                        // paste your key here
   model: "openai/gpt-oss-120b",      // main model
-  fallbackModels: ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"],  // tried in order if the main one is gone
-  temperature: 0.4
+  fallbackModels: ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"],  // used when the main one is busy
+  temperature: 0.4,
+
+  /* Optional backup provider, used only when every model above is busy.
+     OpenRouter (https://openrouter.ai, free account, "Keys" page) has free models:
+     search the model list for ":free" and copy IDs into "models". */
+  backup: {
+    provider: "openrouter",
+    apiKey: "",                      // paste an OpenRouter key here (starts with sk-or-)
+    models: []                       // e.g. ["some-model-id:free"]
+  }
 };

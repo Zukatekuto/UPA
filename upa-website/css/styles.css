@@ -132,9 +132,10 @@ button{cursor:pointer}
 .js .stagger>*{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .7s var(--ease)}
 .js .stagger.in>*{opacity:1;transform:none}
 .js .stagger.in>*:nth-child(2){transition-delay:.08s}.js .stagger.in>*:nth-child(3){transition-delay:.16s}.js .stagger.in>*:nth-child(4){transition-delay:.24s}.js .stagger.in>*:nth-child(5){transition-delay:.32s}.js .stagger.in>*:nth-child(6){transition-delay:.4s}
-.rot{display:inline-block;white-space:nowrap;color:#9CD0FF;transition:transform .45s cubic-bezier(.6,0,.2,1),opacity .35s ease,width .45s cubic-bezier(.6,0,.2,1)}
-.rot.out{transform:translateY(-105%);opacity:0}
-.rot.enter{transform:translateY(105%);opacity:0;transition:none}
+.rot{display:inline-block;white-space:nowrap;color:#9CD0FF;position:relative}
+.rot::after{content:"";display:inline-block;width:.07em;height:.82em;margin-left:.06em;vertical-align:-.04em;background:currentColor;border-radius:2px;animation:blink 1s steps(1) infinite}
+.rot.typing::after{animation:none}
+@media (prefers-reduced-motion:reduce){.rot::after{display:none}}
 @keyframes popIn{from{transform:scale(.4);opacity:0}}
 @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}}
 @keyframes shimmer{to{background-position:200% 0}}
@@ -295,7 +296,7 @@ button{cursor:pointer}
 .rline{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
 .rline h2{font-size:24px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
-.mapcol{position:sticky;top:calc(72px + var(--fbh,67px));height:calc(100vh - 72px - var(--fbh,67px));padding:16px max(2vw,16px) 16px 0}
+.mapcol{position:sticky;top:calc(72px + var(--fbh,67px));height:calc(100vh - 72px - var(--fbh,67px));padding:16px 0 16px max(2vw,16px)}
 .vtoggle{display:none}
 .empty{grid-column:1/-1;text-align:center;padding:56px 20px;border:1.5px dashed var(--line2);border-radius:var(--r2);display:grid;justify-items:center;gap:10px;animation:fadeUp .4s var(--ease)}
 .empty p{max-width:46ch;margin-bottom:8px}
@@ -668,7 +669,7 @@ dialog.sm{width:min(500px,calc(100% - 24px))}
 
 /* how it works, owners, help */
 .tl{position:relative;display:grid;gap:22px;max-width:860px}
-.tl::before{content:"";position:absolute;left:27px;top:10px;bottom:10px;width:2px;background:linear-gradient(var(--brand),var(--amber))}
+.tli:not(:last-child)::before{content:"";position:absolute;left:27px;top:56px;bottom:-22px;width:2px;background:color-mix(in srgb,var(--brand) 55%,transparent)}
 .tli{position:relative;display:grid;grid-template-columns:56px 1fr;gap:20px;align-items:start}
 .tli .n{width:56px;height:56px;border-radius:50%;background:var(--card);border:2px solid var(--brand);display:grid;place-items:center;color:var(--brandT);font-weight:800;font-size:20px;z-index:1;box-shadow:0 0 0 6px var(--bg)}
 .soft .tli .n{box-shadow:0 0 0 6px var(--soft)}
@@ -814,7 +815,7 @@ footer .logo small{background:rgba(255,255,255,.1);color:#c5d0dc}
  .aifab span{display:none}.aifab{padding:0;width:56px;justify-content:center}
  .aisearch{padding-left:12px}.aisearch .btn span{display:none}
  
- .tl::before{left:21px}.tli{grid-template-columns:44px 1fr;gap:14px}.tli .n{width:44px;height:44px;font-size:17px}
+ .tli:not(:last-child)::before{left:21px;top:44px}.tli{grid-template-columns:44px 1fr;gap:14px}.tli .n{width:44px;height:44px;font-size:17px}
  .amenu{top:60px}
 }
 @media (max-width:420px){.savedbtn{display:none}.llbtn .ico{display:none}#acct [data-auth]{display:none}.logo{font-size:20px}#themeBtn{width:40px;height:40px}}
