@@ -19,13 +19,15 @@
 
    IMPORTANT: a key placed here can be seen by anyone who opens the website's
    files. That's fine for a class demo on your own laptop. For a public website,
-   move the call to a small server (for example a Cloudflare Worker) instead. */
+   leave apiKey empty and run server.js (see README): the key then stays on the
+   server (GROQ_API_KEY) and the page sends questions through it automatically. */
 window.UPA_AI_CONFIG = {
   provider: "groq",                  // "groq" or "openrouter"
   apiKey: "",                        // paste your key here
   model: "openai/gpt-oss-120b",      // main model
   fallbackModels: ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"],  // used when the main one is busy
   temperature: 0.4,
+  proxy: "/api/ai",                  // the UPA server's AI address, used when apiKey is empty
 
   /* Optional backup provider, used only when every model above is busy.
      OpenRouter (https://openrouter.ai, free account, "Keys" page) has free models:

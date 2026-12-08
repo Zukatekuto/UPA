@@ -68,6 +68,24 @@ To set or change the key:
 A key in this file can be read by anyone who has the files, which is fine for a
 class demo on your own laptop. Delete or regenerate the key when the demo is over.
 
+## Putting it online (Render) with the key kept secret
+
+The repository has a small server, `server.js` (no packages to install, Node 18+). It serves
+this website and passes UPA AI questions to Groq, so the key stays on the server: leave
+`apiKey` empty in `config/ai-config.js` and the page uses the server automatically.
+
+- **Run it on your computer:** `GROQ_API_KEY=gsk_... node server.js`, then open http://localhost:3000
+  (Windows PowerShell: `$env:GROQ_API_KEY="gsk_..."; node server.js`).
+- **Render:** New → Blueprint → pick the repository. Render reads `render.yaml` and asks for
+  `GROQ_API_KEY`; paste your key there. You get an `https://….onrender.com` link (AR works on phones).
+- **Updating:** push to the branch named in `render.yaml` and Render redeploys by itself.
+  Nothing needs to be deleted. To change the key, edit `GROQ_API_KEY` under the service's
+  Environment tab; Render restarts the server.
+- Optional settings on the server: `GROQ_MODELS` (comma-separated, main model first),
+  `OPENROUTER_API_KEY` and `OPENROUTER_MODELS` (backup), `AI_RATE_PER_MIN` (default 20 per visitor).
+- On Render's free plan the server sleeps after about 15 minutes without visitors; the first
+  visit after that takes up to a minute to load.
+
 ## 3D tours and AR
 
 Listings with a **3D** badge have a 3D model of the place (filter: Filters → 3D tour).

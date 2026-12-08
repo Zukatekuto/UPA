@@ -1,13 +1,17 @@
-# Render Blueprint: deploys the UPA website as a free static site.
-# In Render: New > Blueprint > pick this repository. Render reads this file.
+# Render Blueprint: the UPA website plus its small AI server (server.js).
+# In Render: New > Blueprint > pick this repository. When asked, paste your Groq key
+# into GROQ_API_KEY. After that, every push to the branch below updates the site.
 services:
   - type: web
-    runtime: static
-    name: upa-daet
+    runtime: node
+    name: upa
+    plan: free
     branch: claude/laughing-curie-9q20aa
-    buildCommand: echo "No build step needed"
-    staticPublishPath: ./upa-website
-    headers:
-      - path: /*
-        name: X-Content-Type-Options
-        value: nosniff
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: NODE_VERSION
+        value: "22"

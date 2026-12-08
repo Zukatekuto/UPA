@@ -10,10 +10,17 @@ const CFG=window.UPA_AI_CONFIG||{};
 const EP={groq:"https://api.groq.com/openai/v1/chat/completions",openrouter:"https://openrouter.ai/api/v1/chat/completions"};
 /* every model UPA AI may use, in order: the main provider's models, then an optional backup provider */
 const BK=CFG.backup||{};
-const MODELS=[...(CFG.apiKey&&EP[CFG.provider||"groq"]?[CFG.model||"openai/gpt-oss-120b",...(CFG.fallbackModels||[])].map(m=>(CFG.provider||"groq")+"|"+m):[]),
+let MODELS=[...(CFG.apiKey&&EP[CFG.provider||"groq"]?[CFG.model||"openai/gpt-oss-120b",...(CFG.fallbackModels||[])].map(m=>(CFG.provider||"groq")+"|"+m):[]),
  ...(BK.apiKey&&EP[BK.provider]?(BK.models||[]).map(m=>BK.provider+"|"+m):[])].filter((m,i,a)=>m&&!m.endsWith("|")&&a.indexOf(m)===i);
 const online=()=>MODELS.length>0;
-let model=(()=>{try{const m=sessionStorage.getItem("upa_ai_model");return MODELS.includes(m)?m:MODELS[0]}catch(e){return MODELS[0]}})();
+const pickModel=()=>{try{const m=sessionStorage.getItem("upa_ai_model");return MODELS.includes(m)?m:MODELS[0]}catch(e){return MODELS[0]}};
+let model=pickModel();
+/* When the site runs on the UPA server (server.js, for example on Render) the key stays on the server:
+   with no key in this file, the page asks the server which models are ready and sends questions through it. */
+const PROXY=CFG.proxy===false?"":(CFG.proxy||"/api/ai");
+const proxyReady=!MODELS.length&&PROXY&&/^https?:$/.test(location.protocol)
+ ?fetch(PROXY+"/status",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.ok&&Array.isArray(j.models)&&j.models.length){MODELS=j.models.map(m=>"proxy:"+m);model=pickModel();document.dispatchEvent(new Event("upa:aimodel"))}}).catch(()=>{})
+ :Promise.resolve();
 const modelName=()=>{const m=(model||"").split("|").pop().toLowerCase();return /gpt-oss-120b/.test(m)?"GPT-OSS 120B":/gpt-oss-20b/.test(m)?"GPT-OSS 20B":/qwen/.test(m)?"Qwen":/llama-3\.3|70b/.test(m)?"Llama 3.3 70B":/llama/.test(m)?"Llama":m.split("/").pop()};
 const SPARK=ic(FI.sparkle);
 const BRGY=(window.UPA_MAP.G?.brgy||[]).map(b=>b.n);
@@ -26,7 +33,7 @@ const cool={};
 const resetMs=h=>{const v=h.get("retry-after");if(v&&isFinite(+v))return +v*1000;const t=h.get("x-ratelimit-reset-tokens")||h.get("x-ratelimit-reset-requests")||"";
  let ms=0;for(const [,n,u] of t.matchAll(/([\d.]+)(ms|h|m|s)/g))ms+=+n*({ms:1,s:1e3,m:6e4,h:36e5}[u]);return ms||20000};
 const busy=m=>(cool[m]||0)>Date.now();
-async function llm(messages,opt={}){let last;
+async function llm(messages,opt={}){let last;await proxyReady;
  for(let round=0;round<2;round++){
   const free=MODELS.filter(m=>!busy(m));   // the main model first whenever it has room again
   for(const m of free){try{const out=await llm1(m,messages,opt);if(m!==model){model=m;try{sessionStorage.setItem("upa_ai_model",m)}catch(e){}document.dispatchEvent(new Event("upa:aimodel"))}return out}
@@ -37,15 +44,16 @@ async function llm(messages,opt={}){let last;
   if(round||soon>9000)break;opt.onWait?.();await new Promise(r=>setTimeout(r,Math.max(400,soon+250)))}
  throw last||Object.assign(new Error("The free AI limit was reached for now (429). Try again in a minute."),{status:429})}
 async function llm1(id,messages,{json=false,onToken,max=550,signal}={}){
- const [prov,mdl]=id.split("|"),key=prov===(CFG.provider||"groq")&&CFG.apiKey?CFG.apiKey:BK.apiKey;
+ const [p0,mdl]=id.split("|"),viaProxy=p0.startsWith("proxy:"),prov=viaProxy?p0.slice(6):p0,key=prov===(CFG.provider||"groq")&&CFG.apiKey?CFG.apiKey:BK.apiKey;
  const body={model:mdl,messages,temperature:json?0:CFG.temperature??.4,max_tokens:max,stream:!!onToken};
  if(/gpt-oss/i.test(mdl)&&prov==="groq")body.reasoning_effort="low";
  if(/qwen3/i.test(mdl)&&prov==="groq")body.reasoning_effort="none";
  if(json)body.response_format={type:"json_object"};
- const headers={"Content-Type":"application/json","Authorization":"Bearer "+key};
- if(prov==="openrouter"){headers["HTTP-Referer"]=location.origin&&location.origin!=="null"?location.origin:"https://upa.local";headers["X-Title"]="UPA Daet Rentals"}
- const r=await fetch(EP[prov],{method:"POST",headers,body:JSON.stringify(body),signal});
- if(!r.ok){let m="";try{m=(await r.json()).error?.message||""}catch(e){}const err=new Error(r.status===401?"The AI key was refused (401). Check apiKey in config/ai-config.js.":r.status===429?"The free AI limit was reached for now (429). Try again in a minute.":"AI service error "+r.status+(m?": "+m:""));err.status=r.status;if(r.status===429)err.wait=resetMs(r.headers);throw err}
+ if(viaProxy)body.provider=prov;
+ const headers=viaProxy?{"Content-Type":"application/json"}:{"Content-Type":"application/json","Authorization":"Bearer "+key};
+ if(prov==="openrouter"&&!viaProxy){headers["HTTP-Referer"]=location.origin&&location.origin!=="null"?location.origin:"https://upa.local";headers["X-Title"]="UPA Daet Rentals"}
+ const r=await fetch(viaProxy?PROXY+"/chat":EP[prov],{method:"POST",headers,body:JSON.stringify(body),signal});
+ if(!r.ok){let m="";try{m=(await r.json()).error?.message||""}catch(e){}const err=new Error(r.status===401?(viaProxy?"The AI key on the server was refused (401). Check GROQ_API_KEY on the server.":"The AI key was refused (401). Check apiKey in config/ai-config.js."):r.status===429?"The free AI limit was reached for now (429). Try again in a minute.":"AI service error "+r.status+(m?": "+m:""));err.status=r.status;if(r.status===429)err.wait=resetMs(r.headers);throw err}
  if(!onToken){const d=await r.json();return d.choices?.[0]?.message?.content||""}
  const rd=r.body.getReader(),dec=new TextDecoder();let buf="",out="";
  for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
@@ -53,7 +61,7 @@ async function llm1(id,messages,{json=false,onToken,max=550,signal}={}){
    try{const t=JSON.parse(p).choices?.[0]?.delta?.content;if(t){out+=t;onToken(out)}}catch(e){}}}
  return out}
 
-document.addEventListener("upa:aimodel",()=>document.querySelectorAll(".aimn").forEach(e=>{e.textContent=modelName()+" · online"}));
+document.addEventListener("upa:aimodel",()=>document.querySelectorAll(".aimn").forEach(e=>{e.textContent=modelName()+" · online";e.parentElement.querySelector(".dot")?.classList.add("on")}));
 /* ---------- understanding a request (offline parser) ---------- */
 const num=(s,k)=>{let n=parseFloat(String(s).replace(/,/g,""));if(k||(/k$/i.test(s)))n*=1000;return Math.round(n)};
 function parse(text){const t=" "+String(text).toLowerCase().replace(/[“”"]/g," ")+" ",p={f:[]};
