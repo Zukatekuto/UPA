@@ -21,3 +21,4 @@ A listing with no photos listed shows the drawn illustration instead.
 Keep files under about 300 KB (about 1400 px wide) so pages load fast on
 mobile data. Listings that landlords add on the site use the photos they
 upload in the listing form.
+- `models.js`: three small 3D room models (GLB, base64) generated for the 3D tours of listings 1, 8 and 9.

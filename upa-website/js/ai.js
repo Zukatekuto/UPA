@@ -1,5 +1,6 @@
 /* UPA AI: rental assistant, AI search and listing writer.
-   Uses Llama through Groq or OpenRouter when config/ai-config.js has a key,
+   Uses a free open-weight model (GPT-OSS or Qwen) through Groq or OpenRouter when
+   config/ai-config.js has a key,
    otherwise a built-in offline engine that reads the same listings. */
 (() => {
 const U=window.UPA;if(!U)return;
@@ -8,13 +9,22 @@ const {CATS,AMEN,AREAS}=window.UPA_DATA;
 const CFG=window.UPA_AI_CONFIG||{};
 const EP={groq:"https://api.groq.com/openai/v1/chat/completions",openrouter:"https://openrouter.ai/api/v1/chat/completions"};
 const online=()=>!!(CFG.apiKey&&EP[CFG.provider||"groq"]);
-const modelName=()=>{const m=CFG.model||"";return /70b/i.test(m)?"Llama 3.3 70B":/8b/i.test(m)?"Llama 3.1 8B":/llama/i.test(m)?"Llama":m||"Llama"};
+const MODELS=[CFG.model||"openai/gpt-oss-120b",...(CFG.fallbackModels||[])].filter((m,i,a)=>m&&a.indexOf(m)===i);
+let model=(()=>{try{const m=sessionStorage.getItem("upa_ai_model");return MODELS.includes(m)?m:MODELS[0]}catch(e){return MODELS[0]}})();
+const modelName=()=>{const m=model.toLowerCase();return /gpt-oss-120b/.test(m)?"GPT-OSS 120B":/gpt-oss-20b/.test(m)?"GPT-OSS 20B":/qwen/.test(m)?"Qwen":/llama-3\.3|70b/.test(m)?"Llama 3.3 70B":/llama/.test(m)?"Llama":m.split("/").pop()};
 const SPARK=ic(FI.sparkle);
 const BRGY=(window.UPA_MAP.G?.brgy||[]).map(b=>b.n);
 
-/* ---------- Llama client (OpenAI-compatible, streaming) ---------- */
-async function llm(messages,{json=false,onToken,max=600,signal}={}){
- const body={model:CFG.model||"llama-3.3-70b-versatile",messages,temperature:json?0:CFG.temperature??.4,max_tokens:max,stream:!!onToken};
+/* ---------- AI client (OpenAI-compatible, streaming) ---------- */
+/* tries the configured model, then each fallback model if the service says a model is gone */
+async function llm(messages,opt={}){let last;
+ for(const m of [model,...MODELS.filter(x=>x!==model)]){try{const out=await llm1(m,messages,opt);if(m!==model){model=m;try{sessionStorage.setItem("upa_ai_model",m)}catch(e){}}return out}
+  catch(e){last=e;if(!(e.status===404||(e.status===400&&/model/i.test(e.message))))throw e}}
+ throw last}
+async function llm1(mdl,messages,{json=false,onToken,max=700,signal}={}){
+ const body={model:mdl,messages,temperature:json?0:CFG.temperature??.4,max_tokens:max,stream:!!onToken};
+ if(/gpt-oss/i.test(mdl)&&(CFG.provider||"groq")==="groq")body.reasoning_effort="low";
+ if(/qwen3/i.test(mdl)&&(CFG.provider||"groq")==="groq")body.reasoning_effort="none";
  if(json)body.response_format={type:"json_object"};
  const headers={"Content-Type":"application/json","Authorization":"Bearer "+CFG.apiKey};
  if(CFG.provider==="openrouter"){headers["HTTP-Referer"]=location.origin&&location.origin!=="null"?location.origin:"https://upa.local";headers["X-Title"]="UPA Daet Rentals"}
@@ -105,8 +115,8 @@ function offline(text,ctx){const t=text.toLowerCase().trim(),tl=TL(text);
   :say(`I found ${ls.length} ${ls.length===1?"place":"places"}${d.length?" for "+d.join(", "):""}. ${top.length>1?"Top picks":"Here it is"}:`,`May ${ls.length} akong nakita${d.length?" para sa "+d.join(", "):""}. Heto ang pinakamaganda:`);
  return {text:head+"\n"+top.map(l=>`- **${l.title}**: ${why(l,p)}`).join("\n")+(ls.length>3?"\n\n"+say(`Tap “See all ${ls.length}” to open them on the map.`,`I-tap ang “See all ${ls.length}” para makita sa mapa.`):""),ids:top.map(l=>l.id),follow:p,count:ls.length}}
 
-/* ---------- Llama prompts ---------- */
-function listingTable(){return U.all().map(l=>[l.id,l.title,l.type,l.price,U.areaLabel(l.area).replace(", Daet",""),U.isComm(l)?"commercial":l.beds>0?l.beds+"BR":l.bed,(l.baths||1)+"bath",l.sqm?l.sqm+"m2":"",l.furnish||"",l.share,l.amen.join("/"),U.isComm(l)?"":l.min+"min to "+U.school(l),U.isAvail(l)?"available "+(l.from||""):"RENTED"].join(" | ")).join("\n")}
+/* ---------- AI prompts ---------- */
+function listingTable(){return U.all().map(l=>[l.id,l.title,l.type,l.price,U.areaLabel(l.area).replace(", Daet",""),U.isComm(l)?"commercial":l.beds>0?l.beds+"BR":l.bed,(l.baths||1)+"bath",l.sqm?l.sqm+"m2":"",l.furnish||"",l.share,l.amen.join("/"),U.isComm(l)?"":l.min+"min to "+U.school(l),U.isAvail(l)?"available "+(l.from||""):"RENTED",U.has3D(l)?"has 3D tour/AR":""].filter(Boolean).join(" | ")).join("\n")}
 function sysPrompt(ctx){const about=ctx&&U.byId(ctx);
  return `You are UPA AI, the friendly rental assistant of UPA, a property rental website for Daet, Camarines Norte, Philippines (rooms, bed spaces, apartments, condos, houses and commercial spaces).
 Rules:
@@ -117,9 +127,9 @@ Rules:
 - When you recommend listings, end with one line exactly like: [[ids: 3, 8]] (max 3 ids, most relevant first).
 - When relevant, remind renters to view the place and meet the owner before paying any deposit.
 - If asked about something unrelated to renting or living in Daet, answer briefly and steer back.
-Local notes: Town centre = Barangays I-VIII (market, Capitol, banks, La Consolacion, UNC nearby). Bagasbas = surf beach about 4 km from town. Typical terms: 1 month advance + 1-2 months deposit.
+Local notes: Town centre = Barangays I-VIII (market, Capitol, banks, La Consolacion, UNC nearby). Bagasbas = surf beach about 4 km from town. Typical terms: 1 month advance + 1-2 months deposit. Listings marked "has 3D tour/AR" have a 3D model: renters open the listing and tap View in 3D, and on a phone tap View in your space to place it at real size with AR. Owners can add a 3D scan (.glb from apps like Polycam or Scaniverse) in the listing form.
 Today is ${new Date().toDateString()}.${about?`\nThe user is looking at listing id ${about.id} (“${about.title}”).`:""}
-LISTINGS (id | title | type | ₱/month | area | size | baths | floor area | furnishing | for | amenities | distance | status):
+LISTINGS (id | title | type | ₱/month | area | size | baths | floor area | furnishing | for | amenities | distance | status | 3D):
 ${listingTable()}`}
 async function aiFilters(text){const types=CATS.map(c=>c.k).join(", ");
  const out=await llm([{role:"system",content:`Convert a renter's request for a rental website in Daet, Philippines into JSON filters. Reply with JSON only, keys:
@@ -171,7 +181,7 @@ function Chat(host,{full=false,onClose}={}){
   if(online()){try{ctrl=new AbortController();const b=typing.querySelector(".aib");
     const raw=await llm([{role:"system",content:sysPrompt(ctx)},...hist.slice(-10).map(m=>({role:m.role,content:m.content+(m.ids&&m.ids.length?` [[ids: ${m.ids.join(", ")}]]`:"")}))],{onToken:s=>{b.innerHTML=md(splitIds(s).text)+'<span class="caret"></span>';scroll()},signal:ctrl.signal});
     const s=splitIds(raw);msg={role:"assistant",content:s.text||"Sorry, I couldn't come up with an answer. Try asking another way.",ids:s.ids.filter(id=>U.byId(id)).slice(0,3)}}
-   catch(e){const o=offline(text,ctx);msg={role:"assistant",...o,content:o.text,note:"Llama couldn't be reached ("+(e.message||"network error")+"), so this answer came from offline mode."}}}
+   catch(e){const o=offline(text,ctx);msg={role:"assistant",...o,content:o.text,note:"The AI model couldn't be reached ("+(e.message||"network error")+"), so this answer came from offline mode."}}}
   else{await new Promise(r=>setTimeout(r,450+Math.random()*450));const o=offline(text,ctx);msg={role:"assistant",...o,content:o.text}}
   typing.remove();delete msg.text;hist.push(msg);save();const el=bubble(msg);
   if(!online()&&!matchMedia("(prefers-reduced-motion: reduce)").matches){el.querySelector(".aib").classList.add("typein")}
@@ -216,7 +226,7 @@ async function runSearch(text,{fromURL}={}){const note=$("#aiNote"),btn=sf?.quer
  if(!U.results().length){const steps=[["f",x=>({...x,f:[]}),"dropped the extras"],["beds",x=>({...x,beds:""}),"allowed other bedroom counts"],["type",x=>({...x,type:""}),"included other property types"],["budget",x=>({...x,budget:x.budget?Math.round(x.budget*1.3/500)*500:""}),"raised the budget by about 30%"],["area",x=>({...x,area:""}),"looked in other areas"]];
   let cur={...p},done=[];for(const [k,fn,say] of steps){if(!cur[k]||(Array.isArray(cur[k])&&!cur[k].length))continue;cur=fn(cur);done.push(say);U.goRent(toParams(cur));if(U.results().length){relaxed=done.join(", ");p=cur;break}}
   if(!relaxed){U.goRent(toParams(p))}}
- if(note){const d=describe(p);note.hidden=false;note.innerHTML=`<span class="aiav sm">${SPARK}</span><span><b>${relaxed?"No exact match, so UPA AI "+esc(relaxed)+":":"UPA AI understood:"}</b> ${d.length?d.map(x=>`<span class="pill brand">${esc(x)}</span>`).join(" "):`keyword “${esc(text)}”`}<small class="muted"> · ${mode==="llama"?modelName():mode==="fallback"?"offline (Llama unreachable)":"offline mode"}</small></span><button class="lnk2" data-asknow="${esc(text)}">Ask UPA AI instead</button>`}
+ if(note){const d=describe(p);note.hidden=false;note.innerHTML=`<span class="aiav sm">${SPARK}</span><span><b>${relaxed?"No exact match, so UPA AI "+esc(relaxed)+":":"UPA AI understood:"}</b> ${d.length?d.map(x=>`<span class="pill brand">${esc(x)}</span>`).join(" "):`keyword “${esc(text)}”`}<small class="muted"> · ${mode==="llama"?modelName():mode==="fallback"?"offline (AI model unreachable)":"offline mode"}</small></span><button class="lnk2" data-asknow="${esc(text)}">Ask UPA AI instead</button>`}
  if(!fromURL)$("#browse")?.scrollIntoView({behavior:"smooth"})}
 if(sf){U.VALID.aiSearch=()=>U.val("#aiQ")?[]:[["#aiQ","Describe what you're looking for, like “2-bedroom near UNC under ₱12,000”."]];
  sf.addEventListener("submit",e=>{e.preventDefault();if(!U.check(sf,U.VALID.aiSearch(),{summary:false}))return;runSearch(U.val("#aiQ"))});
@@ -247,7 +257,7 @@ if(wb)wb.addEventListener("click",async()=>{const l=U.formListing(),note=$("#aiW
  if(online()){try{ta.value="";txt=await llm([{role:"system",content:"You write rental listing descriptions for UPA, a rental website in Daet, Camarines Norte, Philippines. Write 70-110 words in clear, friendly English. Use only the facts given; don't invent prices, distances or features. No emojis, no headings, no hashtags, no quotes."},{role:"user",content:`Title: ${l.title}\nType: ${l.type}\nRent: ${peso(l.price||0)}/month\nLocation: ${l.street}, ${U.areaLabel(l.area)}\nSize: ${U.bedTxt(l)}, ${l.baths} bathroom(s)${l.sqm?", "+l.sqm+" m2":""}\nFurnishing: ${l.furnish}\nFor: ${l.share}\nAmenities: ${l.amen.join(", ")||"none listed"}\nNearest school: ${l.uni}, about ${l.min||"?"} minutes\nHouse rules: ${l.rules.join("; ")||"none"}\nExisting notes from the owner: ${U.val("#aDesc")||"none"}`}],{onToken:s=>{ta.value=s},max:300});mode="llama"}catch(e){txt=draftOffline(l);mode="fallback"}}
  else{txt=draftOffline(l);ta.value="";for(let i=0;i<=txt.length;i+=4){ta.value=txt.slice(0,i);await new Promise(r=>setTimeout(r,8))}}
  ta.value=txt.trim();ta.dispatchEvent(new Event("input",{bubbles:true}));wb.disabled=false;wb.classList.remove("loading");
- note.textContent=mode==="llama"?"Drafted by "+modelName()+". Read it over and edit anything that isn't right.":mode==="fallback"?"Llama couldn't be reached, so a built-in draft was used. Edit it as you like.":"Drafted by UPA AI (offline mode). Edit it as you like."});
+ note.textContent=mode==="llama"?"Drafted by "+modelName()+". Read it over and edit anything that isn't right.":mode==="fallback"?"The AI model couldn't be reached, so a built-in draft was used. Edit it as you like.":"Drafted by UPA AI (offline mode). Edit it as you like."});
 
 window.UPA_AI={parse,describe,match,offline,online,llm}
 })();

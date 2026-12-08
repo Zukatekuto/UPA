@@ -24,10 +24,13 @@ function count(el){const end=parseFloat(el.dataset.count);if(!isFinite(end)||RM)
  const fmt=v=>pre+Math.round(v).toLocaleString("en-PH")+txt.replace(/^[^\d]*[\d,.]+/,"");
  const step=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);el.textContent=fmt(end*e);if(k<1)requestAnimationFrame(step);else el.textContent=txt};requestAnimationFrame(step)}
 
-/* rotating word in the hero */
+/* rotating word in the hero: the old word rolls up and out, the new one rolls up into place */
 const rot=document.querySelector(".rot");
-if(rot){const words=rot.dataset.words.split("|");let i=0;rot.style.minWidth="";
- if(!RM)setInterval(()=>{if(document.hidden)return;i=(i+1)%words.length;rot.classList.add("out");setTimeout(()=>{rot.textContent=words[i];rot.classList.remove("out");rot.classList.add("enter");requestAnimationFrame(()=>requestAnimationFrame(()=>rot.classList.remove("enter")))},320)},2600)}
+if(rot){const words=rot.dataset.words.split("|");let i=0;
+ const widthOf=t=>{const m=rot.cloneNode();m.textContent=t;m.style.cssText="position:absolute;visibility:hidden;width:auto";rot.parentNode.appendChild(m);const w=m.getBoundingClientRect().width;m.remove();return w};
+ if(!RM)setInterval(()=>{if(document.hidden)return;i=(i+1)%words.length;const nw=widthOf(words[i]);rot.style.width=rot.getBoundingClientRect().width+"px";void rot.offsetWidth;rot.classList.add("out");rot.style.width=nw+"px";
+  setTimeout(()=>{rot.textContent=words[i];rot.classList.remove("out");rot.classList.add("enter");
+   requestAnimationFrame(()=>requestAnimationFrame(()=>rot.classList.remove("enter")))},420)},2800)}
 
 /* header gets a shadow once you scroll */
 const nav=document.querySelector(".nav");

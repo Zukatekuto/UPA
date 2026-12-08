@@ -10,7 +10,7 @@
 <script>try{var t=localStorage.getItem("upa_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}document.documentElement.classList.add("js")</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body data-page="rent">
@@ -38,7 +38,7 @@
 <section class="phero">
  <div class="wrap">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span aria-hidden="true">/</span><span aria-current="page">Rent a property</span></nav>
-  <h1 data-split>Properties for rent in <span class="serif">Daet</span></h1>
+  <h1 data-split>Properties for rent in <span class="hl">Daet</span></h1>
   <p class="lede">Rooms, bed spaces, apartments, houses and commercial spaces. Filter below, or describe what you need and let UPA AI set the filters.</p>
   <form class="aisearch" id="aiSearch" role="search" autocomplete="off" novalidate>
    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
@@ -60,16 +60,17 @@
   </select>
   <select id="fBudget" aria-label="Budget"><option value="">Any price</option><option value="3000">Up to ₱3,000</option><option value="5000">Up to ₱5,000</option><option value="8000">Up to ₱8,000</option><option value="12000">Up to ₱12,000</option><option value="20000">Up to ₱20,000</option><option value="35000">Up to ₱35,000</option></select>
   <select id="fBeds" aria-label="Bedrooms"><option value="">Any bedrooms</option><option value="studio">Studio</option><option value="1">1+ bedroom</option><option value="2">2+ bedrooms</option><option value="3">3+ bedrooms</option><option value="4">4+ bedrooms</option></select>
-  <span class="sep" aria-hidden="true"></span>
-  <button class="chip" data-f="near" aria-pressed="false">Near campus</button>
-  <button class="chip" data-f="Wifi" aria-pressed="false">Wifi</button>
-  <button class="chip" data-f="Aircon" aria-pressed="false">Aircon</button>
-  <button class="chip" data-f="Parking" aria-pressed="false">Parking</button>
-  <button class="chip" data-f="Furnished" aria-pressed="false">Furnished</button>
-  <button class="chip" data-f="Pet-friendly" aria-pressed="false">Pet-friendly</button>
-  <button class="chip" data-f="solo" aria-pressed="false">Private / whole unit</button>
-  <button class="chip" data-f="rented" aria-pressed="false">Include rented</button>
-  <button class="chip" data-f="saved" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" style="width:16px;height:16px" aria-hidden="true"><use href="#hrt"/></svg>Saved</button>
+  <select id="fArea" aria-label="Barangay"><option value="">All barangays</option></select>
+  <div class="fmore">
+   <button type="button" class="chip" id="fMoreBtn" aria-expanded="false" aria-controls="fMore"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters<b id="fMoreN" hidden>0</b></button>
+   <div class="fpop" id="fMore" role="group" aria-label="More filters" hidden>
+    <h4>Features</h4>
+    <div class="fchips"><button class="chip sm" data-f="Wifi" aria-pressed="false">Wifi</button><button class="chip sm" data-f="Aircon" aria-pressed="false">Aircon</button><button class="chip sm" data-f="Parking" aria-pressed="false">Parking</button><button class="chip sm" data-f="Furnished" aria-pressed="false">Furnished</button><button class="chip sm" data-f="Pet-friendly" aria-pressed="false">Pet-friendly</button><button class="chip sm" data-f="has3d" aria-pressed="false">3D tour</button></div>
+    <h4>Show</h4>
+    <div class="fchips"><button class="chip sm" data-f="near" aria-pressed="false">Near campus</button><button class="chip sm" data-f="solo" aria-pressed="false">Private / whole unit</button><button class="chip sm" data-f="rented" aria-pressed="false">Include rented</button><button class="chip sm" data-f="saved" aria-pressed="false">Saved only</button></div>
+    <div class="fpfoot"><button type="button" class="lnk2" id="fMoreClear">Clear filters</button><button type="button" class="btn sm" id="fMoreDone">Show results</button></div>
+   </div>
+  </div>
  </div></div>
  <div class="browse" id="bwrap" data-v="list">
   <div class="mapcol"><div class="map" id="bmap" tabindex="0" aria-label="Map of Daet with places for rent"></div></div>

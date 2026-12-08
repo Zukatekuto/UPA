@@ -10,7 +10,7 @@
 <script>try{var t=localStorage.getItem("upa_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}document.documentElement.classList.add("js")</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body data-page="ai">
@@ -40,7 +40,7 @@
   <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span aria-hidden="true">/</span><span aria-current="page">UPA AI</span></nav>
   <h1 data-split>Meet <span class="grad">UPA AI</span>, your renting assistant</h1>
   <p class="lede">Ask anything about renting in Daet. It searches the live listings, explains prices and gives practical advice in English or Taglish.</p>
-  <div class="techs"><span>Meta Llama 3.3 70B</span><span>Groq / OpenRouter API</span><span>Natural-language search</span><span>Offline fallback</span></div>
+  <div class="techs"><span>GPT-OSS 120B</span><span>Qwen fallback</span><span>Groq API</span><span>Natural-language search</span><span>Offline fallback</span></div>
  </div>
 </section>
 <section class="band tight">
@@ -51,7 +51,7 @@
    <div class="box"><h3>What it can do</h3>
     <p class="muted" style="font-size:14px">Search listings, compare rent with similar places, suggest barangays, explain deposits and contracts, and help owners write listings.</p></div>
    <div class="box cfgbox"><h3>How it runs</h3>
-    <p class="muted" style="font-size:14px">With an API key in <code>config/ai-config.js</code> it uses Meta's Llama 3.3 through Groq's free API. Without one it uses a built-in offline engine, shown by the grey dot. Always confirm details with the owner.</p></div>
+    <p class="muted" style="font-size:14px">With an API key in <code>config/ai-config.js</code> it uses the free GPT-OSS 120B model through Groq (Qwen if that is busy). Without one it uses a built-in offline engine, shown by the grey dot. Always confirm details with the owner.</p></div>
   </aside>
  </div>
 </section>

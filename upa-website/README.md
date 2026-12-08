@@ -2,7 +2,8 @@
 
 A rental website for Daet, Camarines Norte: rooms, bed spaces, apartments,
 houses and commercial spaces, with a street map, owner messaging, viewing
-bookings, a landlord dashboard and **UPA AI**, an assistant powered by Meta's Llama.
+bookings, a landlord dashboard, **3D tours with AR**, and **UPA AI**, an assistant
+powered by free open-weight AI models (GPT-OSS and Qwen) through Groq.
 
 Open `index.html` in Chrome, Edge or Firefox. No install or server is needed.
 
@@ -36,7 +37,7 @@ Both are also one-click buttons in the sign-in window. New accounts get a
 Data (accounts, saved places, messages, viewings, new listings) is kept in
 the browser's local storage. To start fresh, clear site data for the page.
 
-## UPA AI (Llama)
+## UPA AI
 
 Where AI is used:
 
@@ -49,23 +50,44 @@ Where AI is used:
    places in Daet (Good deal / Fair price / Above typical).
 4. **Listing writer** in the landlord dashboard: "Write with UPA AI" drafts the description.
 
-Without an API key everything runs in **offline mode** (a built-in engine).
-To use the real Llama model for free:
+The models run on Groq's free API: **GPT-OSS 120B** first, then Qwen and GPT-OSS 20B
+if a model is unavailable. (Groq has retired its Llama chat models, so these
+open-weight models take their place.) Without an API key everything runs in
+**offline mode**, a built-in engine.
+
+To set or change the key:
 
 1. Go to https://console.groq.com, sign in, open **API Keys**, create a key (starts with `gsk_`).
 2. Paste it as `apiKey` in `config/ai-config.js`.
-3. Reload the page. The dot in the assistant header turns green.
+3. Reload the page. The assistant header shows "GPT-OSS 120B · online".
 
-OpenRouter also works (`provider: "openrouter"`, model
-`meta-llama/llama-3.3-70b-instruct:free`). A key in this file can be read by
-anyone who has the files, which is fine for a class demo on your own laptop.
+A key in this file can be read by anyone who has the files, which is fine for a
+class demo on your own laptop. Delete or regenerate the key when the demo is over.
+
+## 3D tours and AR
+
+Listings with a **3D** badge have a 3D model of the place (filter: Filters → 3D tour).
+Open the listing and choose **View in 3D** to turn and zoom around it.
+
+- **Owners** add their own: scan the room with a free phone app such as Polycam,
+  Scaniverse or RealityScan (or Apple RoomPlan apps), export a **.glb** file and
+  upload it under "3D scan" in the listing form. It is kept in this browser (IndexedDB).
+- **AR ("View in your space")** places the model at real size in the camera view.
+  It needs a phone: Chrome on Android with Google Play Services for AR, or Safari
+  on iPhone/iPad, and the site must be opened from an `https://` address (for
+  example a temporary GitHub Pages or Netlify Drop link). On a laptop the 3D
+  viewer works and a note explains how to open AR on a phone.
+- The viewer is Google's open-source `<model-viewer>` (`js/vendor/model-viewer.min.js`,
+  Apache 2.0), loaded only when a tour is opened. The three demo models
+  (rooftop room, studio, 2-bedroom apartment) are in `images/models.js`.
 
 ## Folders
 
 - `css/styles.css`: all styles (light and dark themes, animations)
 - `js/data.js`: listings, property types, amenities, FAQ
 - `js/app.js`: accounts, listings, filters, messages, viewings, dashboard
-- `js/ai.js`: UPA AI (Llama API + offline engine)
+- `js/ai.js`: UPA AI (Groq API + offline engine)
+- `js/vendor/model-viewer.min.js`, `images/models.js`: 3D viewer and demo room models
 - `js/map.js`, `geo/daet-map.js`: the Daet street map (OpenStreetMap data)
 - `js/motion.js`: text and scroll animations
 - `images/`: photos (see `images/README.md`)
