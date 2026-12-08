@@ -30,11 +30,11 @@ if(rot&&!RM){const words=rot.dataset.words.split("|");let i=0,txt=words[0];
  const wait=ms=>new Promise(r=>setTimeout(r,ms)),show=t=>{rot.textContent=t||"\u200b"};
  (async()=>{await wait(2400);for(;;){
    if(document.hidden){await wait(500);continue}
-   rot.classList.add("typing");
+   rot.classList.add("is-typing");
    while(txt.length){txt=txt.slice(0,-1);show(txt);await wait(55)}
    await wait(260);i=(i+1)%words.length;const w=words[i];
    for(let k=1;k<=w.length;k++){txt=w.slice(0,k);show(txt);await wait(95)}
-   rot.classList.remove("typing");await wait(2200)}})()}
+   rot.classList.remove("is-typing");await wait(2200)}})()}
 
 /* header gets a shadow once you scroll */
 const nav=document.querySelector(".nav");

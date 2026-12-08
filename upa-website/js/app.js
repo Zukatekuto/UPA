@@ -153,7 +153,8 @@ syncTheme();
 const ERR_IC=ic("M12 8v5M12 16.5h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18");
 const elOf=(form,x)=>typeof x==="string"?(form?form.querySelector(x):null)||$(x):x;
 const fieldOf=el=>el.closest(".field,.fwrap")||el.parentElement;
-function setErr(el,msg){if(!el)return;const f=fieldOf(el);let s=f.querySelector(":scope > .ferr");
+const uiOf=el=>el&&el.type==="hidden"&&el.parentElement.querySelector(".dpbtn")||el;
+function setErr(el,msg){if(!el)return;el=uiOf(el);const f=fieldOf(el);let s=f.querySelector(":scope > .ferr");
  if(!msg){el.removeAttribute("aria-invalid");f.classList.remove("bad");if(s){s.remove()}return}
  if(!s){s=document.createElement("span");s.className="ferr";s.id=(el.id||"f"+Math.random().toString(36).slice(2,8))+"-err";f.appendChild(s)}
  s.innerHTML=ERR_IC+"<span>"+esc(msg)+"</span>";el.setAttribute("aria-invalid","true");el.setAttribute("aria-describedby",s.id);f.classList.add("bad")}
@@ -163,12 +164,12 @@ const VALID={};
 /* show every error at once next to its field, focus the first one */
 function check(form,errs,{summary=true}={}){form.dataset.tried="1";clearErrs(form);
  for(const [x,m] of errs)setErr(elOf(form,x),m);
- if(errs.length){if(summary&&errs.length>1)formErr(form,`Please fix the ${errs.length} highlighted fields.`);const f=elOf(form,errs[0][0]);if(f){f.focus({preventScroll:true});f.scrollIntoView({block:"center",behavior:reduced()?"auto":"smooth"})}}
+ if(errs.length){if(summary&&errs.length>1)formErr(form,`Please fix the ${errs.length} highlighted fields.`);const f=uiOf(elOf(form,errs[0][0]));if(f){f.focus({preventScroll:true});f.scrollIntoView({block:"center",behavior:reduced()?"auto":"smooth"})}}
  return !errs.length}
 function liveCheck(e){const form=e.target.closest("form");if(!form||!form.id||!VALID[form.id])return;const t=e.target;if(!t.matches("input,select,textarea"))return;
  if(!form.dataset.tried&&e.type!=="focusout")return;if(e.type==="focusout"&&!form.dataset.tried&&!t.value)return;
  const errs=VALID[form.id](),mine=errs.find(([x])=>elOf(form,x)===t);setErr(t,mine?mine[1]:"");
- const left=errs.filter(([x])=>{const el=elOf(form,x);return el&&el.getAttribute("aria-invalid")}).length;if(form.dataset.tried)formErr(form,left>1?`Please fix the ${left} highlighted fields.`:"")}
+ const left=errs.filter(([x])=>{const el=uiOf(elOf(form,x));return el&&el.getAttribute("aria-invalid")}).length;if(form.dataset.tried)formErr(form,left>1?`Please fix the ${left} highlighted fields.`:"")}
 document.addEventListener("input",liveCheck);document.addEventListener("change",liveCheck);document.addEventListener("focusout",liveCheck);
 
 /* ---------- photos and drawn fallback ---------- */
@@ -208,6 +209,55 @@ const pad2=n=>String(n).padStart(2,"0"),isoD=d=>`${d.getFullYear()}-${pad2(d.get
 const dOf=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
 const fmtD=s=>dOf(s).toLocaleDateString("en-PH",{weekday:"short",month:"short",day:"numeric"});
 const fmtT=s=>{const [h,m]=s.split(":").map(Number);return new Date(2000,0,1,h,m).toLocaleTimeString("en-PH",{hour:"numeric",minute:"2-digit"})};
+/* ---------- date picker ----------
+   A calendar in UPA's own style, used instead of the browser's date box (which looks different in every
+   browser and ignores dark mode). The value stays in a hidden input as YYYY-MM-DD. Keyboard: arrows move
+   a day or a week, Page Up/Down a month, Enter picks, Esc closes. On phones it opens as a bottom sheet. */
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const CAL_IC="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z";
+let dp=null;
+function dpLabel(btn,v){btn.querySelector("span").textContent=v?dOf(v).toLocaleDateString("en-PH",{weekday:"short",month:"short",day:"numeric",...(v.slice(0,4)!==today().slice(0,4)?{year:"numeric"}:{})}):"Pick a date";btn.classList.toggle("empty",!v)}
+function closeDP(focus){if(!dp)return;const d=dp;dp=null;d.btn.setAttribute("aria-expanded","false");removeEventListener("resize",d.pos);document.removeEventListener("scroll",d.pos,true);document.removeEventListener("pointerdown",d.out,true);
+ d.el.classList.add("out");setTimeout(()=>{d.el.remove();d.bg?.remove()},160);if(focus)d.btn.focus()}
+function openDP(btn){const inp=btn.parentElement.querySelector("input[type=hidden]");if(dp){const same=dp.btn===btn;closeDP();if(same)return}
+ const min=btn.dataset.min||today(),max=btn.dataset.max||isoD(new Date(Date.now()+90*864e5)),sel=inp.value,start=sel||min;
+ const el=document.createElement("div");el.className="dpop";el.setAttribute("role","dialog");el.setAttribute("aria-modal","false");el.setAttribute("aria-label","Choose a date");
+ const sheet=innerWidth<560,bg=sheet?document.createElement("div"):null;if(bg){bg.className="dpbg";document.body.appendChild(bg)}
+ dp={el,bg,btn,inp,min,max,focus:start,view:new Date(dOf(start).getFullYear(),dOf(start).getMonth(),1)};
+ if(sheet)el.classList.add("sheet");document.body.appendChild(el);renderDP();btn.setAttribute("aria-expanded","true");
+ dp.pos=()=>{if(!dp||sheet)return;const r=btn.getBoundingClientRect(),w=el.offsetWidth,h=el.offsetHeight;let top=r.bottom+8;if(top+h>innerHeight-8&&r.top-h-8>8){top=r.top-h-8;el.classList.add("up")}else el.classList.remove("up");
+  el.style.top=top+"px";el.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+"px"};
+ dp.out=e=>{if(dp&&!el.contains(e.target)&&!btn.contains(e.target))closeDP()};
+ dp.pos();addEventListener("resize",dp.pos);document.addEventListener("scroll",dp.pos,true);setTimeout(()=>dp&&document.addEventListener("pointerdown",dp.out,true));
+ el.querySelector(".dpd[tabindex='0']")?.focus({preventScroll:true});
+ el.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled||!dp)return;
+  if(b.dataset.m){dp.view=new Date(dp.view.getFullYear(),dp.view.getMonth()+ +b.dataset.m,1);const f=isoD(dp.view);dp.focus=f<dp.min?dp.min:f;renderDP();return}
+  if(b.dataset.d)pickDP(b.dataset.d);if(b.dataset.x!=null)closeDP(true)});
+ el.addEventListener("keydown",e=>{if(!dp)return;if(e.key==="Escape"){e.preventDefault();e.stopPropagation();return closeDP(true)}
+  if(e.key==="Tab"){const f=[...el.querySelectorAll("button:not([disabled])")].filter(b=>!b.classList.contains("dpd")||b.tabIndex===0);const i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f.at(-1).focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}return}
+  if(!e.target.classList.contains("dpd"))return;const d=dOf(dp.focus),mv={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];let n=null;
+  if(mv)n=new Date(d.getFullYear(),d.getMonth(),d.getDate()+mv);else if(e.key==="PageUp"||e.key==="PageDown")n=new Date(d.getFullYear(),d.getMonth()+(e.key==="PageUp"?-1:1),d.getDate());
+  else if(e.key==="Home")n=new Date(d.getFullYear(),d.getMonth(),d.getDate()-d.getDay());else if(e.key==="End")n=new Date(d.getFullYear(),d.getMonth(),d.getDate()+6-d.getDay());
+  if(!n)return;e.preventDefault();let s=isoD(n);s=s<dp.min?dp.min:s>dp.max?dp.max:s;dp.focus=s;dp.view=new Date(dOf(s).getFullYear(),dOf(s).getMonth(),1);renderDP();el.querySelector(".dpd[tabindex='0']")?.focus()})}
+function renderDP(){const {el,view,min,max,inp}=dp,y=view.getFullYear(),m=view.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),t=today(),sel=inp.value;
+ let f=dp.focus;if(f.slice(0,7)!==`${y}-${pad2(m+1)}`)f=dp.focus=(`${y}-${pad2(m+1)}-01`<min?min:`${y}-${pad2(m+1)}-01`);
+ const cells=Array.from({length:first},()=>"<span></span>");
+ for(let d=1;d<=n;d++){const s=`${y}-${pad2(m+1)}-${pad2(d)}`,off=s<min||s>max,we=[0,6].includes(new Date(y,m,d).getDay());
+  cells.push(`<button type="button" class="dpd${s===t?" today":""}${s===sel?" sel":""}${we?" we":""}" data-d="${s}"${off?" disabled":""} tabindex="${s===f?0:-1}" aria-label="${dOf(s).toLocaleDateString("en-PH",{weekday:"long",month:"long",day:"numeric"})}${s===t?", today":""}" aria-pressed="${s===sel}">${d}</button>`)}
+ const tm=isoD(new Date(Date.now()+864e5)),sat=(()=>{const d=new Date();d.setDate(d.getDate()+((6-d.getDay()+7)%7||7));return isoD(d)})();
+ const q=[[t,"Today"],[tm,"Tomorrow"],[sat,"Next Sat"]].filter(([s])=>s>=min&&s<=max);
+ el.innerHTML=`<div class="dpgrab" aria-hidden="true"></div><div class="dph"><button type="button" class="dpn" data-m="-1" aria-label="Previous month"${`${y}-${pad2(m+1)}-01`<=min?" disabled":""}>${ic("M15 6l-6 6 6 6")}</button><b aria-live="polite">${MONTHS[m]} ${y}</b><button type="button" class="dpn" data-m="1" aria-label="Next month"${isoD(new Date(y,m+1,1))>max?" disabled":""}>${ic("M9 6l6 6-6 6")}</button></div>
+ <div class="dpw" aria-hidden="true">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(x=>`<span>${x.slice(0,2)}</span>`).join("")}</div><div class="dpg">${cells.join("")}</div>
+ <div class="dpf">${q.map(([s,l])=>`<button type="button" class="chip sm${s===sel?" on":""}" data-d="${s}">${l}</button>`).join("")}<button type="button" class="dpx" data-x="">Close</button></div>`}
+function pickDP(s){const {inp,btn}=dp;inp.value=s;dpLabel(btn,s);inp.dispatchEvent(new Event("change",{bubbles:true}));closeDP(true)}
+document.addEventListener("click",e=>{const b=e.target.closest(".dpbtn");if(b){e.preventDefault();openDP(b)}});
+/* a date field: label, picker button and the hidden value */
+const dateField=(id,label,{min,max,cls="field"}={})=>`<div class="${cls}"><span id="${id}-l">${label}</span><input type="hidden" id="${id}" value=""><button type="button" class="dpbtn empty" id="${id}Btn" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="${id}-l ${id}Btn"${min?` data-min="${min}"`:""}${max?` data-max="${max}"`:""}>${ic(CAL_IC)}<span>Pick a date</span>${ic("M6 9l6 6 6-6")}</button></div>`;
+/* half-hour viewing slots within the owner's hours; past slots are switched off for today */
+function slotOpts(l,sel="10:00"){const [o,c]=viewHours(l),out=[];for(let t=Math.ceil(o/30)*30;t<=c-30||(t===o&&t<=c);t+=30)out.push(`${pad2(Math.floor(t/60))}:${pad2(t%60)}`);if(!out.includes(sel))sel=out[0];
+ return out.map(v=>`<option value="${v}"${v===sel?" selected":""}>${fmtT(v)}</option>`).join("")}
+function syncSlots(date){const s=$("#vTime");if(!s)return;const now=new Date().toTimeString().slice(0,5),past=date===today();
+ for(const o of s.options)o.disabled=past&&o.value<=now;if(s.selectedOptions[0]?.disabled){const ok=[...s.options].find(o=>!o.disabled);if(ok)s.value=ok.value}}
 const ago=t=>{const s=(Date.now()-t)/1000;return s<60?"now":s<3600?Math.floor(s/60)+"m":s<86400?Math.floor(s/3600)+"h":new Date(t).toLocaleDateString("en-PH",{month:"short",day:"numeric"})};
 const isPast=v=>v.date<today()||(v.date===today()&&v.time<new Date().toTimeString().slice(0,5));
 
@@ -713,7 +763,7 @@ function bookHTML(l){
  if(!a)return head+`<div class="rented"><b>This place has been rented</b><p class="muted" style="font-size:14px">${esc(l.host)} isn't taking viewings for it right now. Save it to check back later, or see what's still available.</p><button class="btn wide" data-similar="${esc(catOf(l))}">See similar available places</button></div>`;
  const iso=today(),u=me?"":`<p class="note">${ic(FI.user)} You'll be asked to sign in or create a free account to send this.</p>`;
  return head+`<div class="tabs" role="tablist"><button role="tab" data-lt="visit" aria-selected="${ltab==="visit"}">Book a viewing</button><button role="tab" data-lt="chat" aria-selected="${ltab==="chat"}">Message owner${th.length?" ("+th.length+")":""}</button></div>
- ${ltab==="visit"?`<form id="vForm" class="fgrid" novalidate><label class="field">Date<input type="date" id="vDate" min="${iso}"></label><label class="field">Time<input type="time" id="vTime" value="10:00" step="1800"></label>
+ ${ltab==="visit"?`<form id="vForm" class="fgrid" novalidate>${dateField("vDate","Date",{min:iso})}<label class="field">Time<select id="vTime">${slotOpts(l)}</select></label>
  <label class="field full">Purpose<select id="vWhy"><option>Property viewing</option><option>Ask about the lease</option><option>Meet the owner</option></select></label>
  <label class="field full">Note to ${esc(l.host)} <span class="note">Optional</span><input id="vNote" maxlength="140" placeholder="e.g. I'll come with my parent"></label>
  <p class="formerr full" role="alert" hidden></p><button class="btn wide full">Request viewing</button></form>${u}
@@ -729,6 +779,7 @@ VALID.vForm=()=>{const l=byId(openId),e=[],d=val("#vDate"),tm=val("#vTime");
  if(!tm)e.push(["#vTime","Choose a time."]);else if(l){const [hh,mm]=tm.split(":").map(Number),[o,c]=viewHours(l);if(hh*60+mm<o||hh*60+mm>c)e.push(["#vTime",`${l.host} shows the place from ${l.hours}.`]);else if(d===today()&&tm<=new Date().toTimeString().slice(0,5))e.push(["#vTime","That time has already passed today."])}
  return e};
 function bindBook(l){const c=$("#chat");if(c)c.scrollTop=c.scrollHeight;if(me&&ltab==="chat"&&threads[tkey(l.id,me.id)]){markRead(tkey(l.id,me.id));updateNav()}
+ $("#vDate")?.addEventListener("change",e=>syncSlots(e.target.value));
  $("#vForm")?.addEventListener("submit",e=>{e.preventDefault();const f=e.currentTarget;if(!check(f,VALID.vForm(),{summary:false}))return;
   const r={date:val("#vDate"),time:val("#vTime"),why:$("#vWhy").value,note:val("#vNote")};
   need(()=>bookVisit(l,r),"Sign in or create a free account to book a viewing with "+l.host+".")});
