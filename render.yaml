@@ -1,0 +1,13 @@
+# Render Blueprint: deploys the UPA website as a free static site.
+# In Render: New > Blueprint > pick this repository. Render reads this file.
+services:
+  - type: web
+    runtime: static
+    name: upa-daet
+    branch: claude/laughing-curie-9q20aa
+    buildCommand: echo "No build step needed"
+    staticPublishPath: ./upa-website
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
