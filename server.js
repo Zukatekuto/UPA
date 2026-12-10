@@ -33,7 +33,7 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=
   ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
   ".gif": "image/gif", ".ico": "image/x-icon", ".glb": "model/gltf-binary", ".gltf": "model/gltf+json",
   ".woff2": "font/woff2", ".woff": "font/woff" };
-const ZIP = /^(text\/|application\/json|image\/svg|model\/gltf\+json)/;
+const ZIP = /^(text\/|application\/json|image\/svg|model\/gltf)/;
 const gzCache = new Map();
 
 function security(res) {

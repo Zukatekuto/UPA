@@ -1,0 +1,15 @@
+{
+  "name": "upa-3d-tools",
+  "private": true,
+  "description": "Builds the UPA 3D interiors (GLB) and the three.js bundle used by the website",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "three": "^0.187.0",
+    "gltfpack": "^1.3.0",
+    "playwright": "^1.50.0"
+  }
+}

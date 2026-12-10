@@ -35,51 +35,56 @@ const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 const POB=["Barangay I","Barangay II","Barangay III","Barangay IV","Barangay V","Barangay VI","Barangay VII","Barangay VIII"];
 const brgyNames=a=>a==="poblacion"?POB:a?[a]:[];
 const has3D=l=>!!(l.model||l.m3d);
-/* ---------- 3D tours & AR ----------
-   Demo listings carry a small GLB room model (images/models.js). Owners can upload their own scan (.glb from
-   Polycam, Scaniverse, RealityScan...), kept in IndexedDB. The viewer is Google's <model-viewer>, loaded only
-   when someone opens a tour; on phones its AR button places the room at real size (WebXR / Scene Viewer / Quick Look). */
+const hasPano=l=>!!l.pano;
+const hasTour=l=>has3D(l)||hasPano(l);
+/* ---------- 3D tours, 360° photos & AR ----------
+   Demo listings link to a detailed interior (images/models/<name>.glb, built by tools/3d). Owners can upload their own
+   scan (.glb from Polycam, Scaniverse, RealityScan...) and a 360° photo; both are kept in IndexedDB. The viewer
+   (js/tour3d.js, three.js) loads only when a tour opens: walk inside with the joystick, look around by dragging or by
+   moving the phone, or switch to the dollhouse view. On phones, Google's <model-viewer> adds AR at real size. */
 const CUBE="M12 2.5l8.5 4.75v9.5L12 21.5l-8.5-4.75v-9.5zM3.5 7.25L12 12l8.5-4.75M12 12v9.5";
+const PANO="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3";
 let mvP=null;const m3url={};
 const addScript=src=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>{s.remove();no(new Error("Couldn't load "+src))};document.head.appendChild(s)});
-const need3D=()=>mvP||(mvP=Promise.all([customElements.get("model-viewer")?0:addScript("js/vendor/model-viewer.min.js"),window.UPA_MODELS?0:addScript("images/models.js")]).catch(e=>{mvP=null;throw e}));
+const loadMV=()=>mvP||(mvP=(customElements.get("model-viewer")?Promise.resolve():addScript("js/vendor/model-viewer.min.js")).catch(e=>{mvP=null;throw e}));
 const SCANS={db:null,
  open(){return this.db||(this.db=new Promise((ok,no)=>{if(!window.indexedDB)return no(new Error("IndexedDB unavailable"));const r=indexedDB.open("upa3d",1);r.onupgradeneeded=()=>r.result.createObjectStore("scans");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}).catch(e=>{this.db=null;throw e}))},
  async run(mode,fn){const d=await this.open();return new Promise((ok,no)=>{const t=d.transaction("scans",mode),q=fn(t.objectStore("scans"));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})},
  put(k,v){this.drop(k);return this.run("readwrite",s=>s.put(v,k))},get(k){return this.run("readonly",s=>s.get(k))},
- drop(k){if(m3url["s:"+k]){URL.revokeObjectURL(m3url["s:"+k]);delete m3url["s:"+k]}},
+ drop(k){for(const c of ["s:"+k,k])if(m3url[c]){URL.revokeObjectURL(m3url[c]);delete m3url[c]}},
  del(k){this.drop(k);return this.run("readwrite",s=>s.delete(k)).catch(()=>{})}};
 async function modelURL(l){
  if(l.m3d){const k="s:"+l.id;if(m3url[k])return m3url[k];const b=await SCANS.get(l.id).catch(()=>null);if(b)return m3url[k]=URL.createObjectURL(b);if(!l.model)throw new Error("Scan not found")}
- const k="d:"+l.model;if(m3url[k])return m3url[k];await need3D();const b64=(window.UPA_MODELS||{})[l.model];if(!b64)throw new Error("No model");
- const s=atob(b64),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return m3url[k]=URL.createObjectURL(new Blob([a],{type:"model/gltf-binary"}))}
-let v3back=null,v3ovf="";
+ if(!l.model)throw new Error("No model");return `images/models/${encodeURIComponent(l.model)}.glb`}
+async function panoURL(l){const k="p:"+l.id;if(m3url[k])return m3url[k];const b=await SCANS.get(k).catch(()=>null);if(!b)throw new Error("Photo not found");return m3url[k]=URL.createObjectURL(b)}
+let v3back=null,v3ovf="",v3ctl=null,v3seq=0;
 function v3dEl(){let d=$("#v3d");if(d)return d;
  document.body.insertAdjacentHTML("beforeend",`<div class="v3d" id="v3d" role="dialog" aria-modal="true" aria-labelledby="v3t" hidden>
- <div class="v3bar"><div class="v3h"><p class="eyebrow">${ic(CUBE)}3D tour</p><h2 id="v3t"></h2></div><span class="sp"></span><button class="btn line sm" id="v3Reset" aria-label="Reset view">${ic("M3 12a9 9 0 1 0 2.6-6.4L3 8M3 3v5h5")}<span>Reset view</span></button><button class="btn line sm" id="v3Close" aria-label="Close 3D tour">${ic("M6 6l12 12M18 6L6 18")}<span>Close</span></button></div>
+ <div class="v3bar"><div class="v3h"><p class="eyebrow" id="v3e"></p><h2 id="v3t"></h2></div><span class="sp"></span><button class="btn line sm" id="v3Close" aria-label="Close tour">${ic("M6 6l12 12M18 6L6 18")}<span>Close</span></button></div>
  <div class="v3stage" id="v3stage"></div>
- <div class="v3foot"><p class="v3hint">${ic("M9 11V5a2 2 0 0 1 4 0v6m0-1a2 2 0 0 1 4 0v3a7 7 0 0 1-7 7h-.5A5.5 5.5 0 0 1 4 14.5V13a2 2 0 0 1 4 0")}<span>Drag to turn · scroll or pinch to zoom · two fingers to move</span></p><p class="v3size" id="v3size"></p><div class="v3ar" id="v3ar"></div></div></div>`);
+ <div class="v3foot"><p class="v3size" id="v3size"></p><div class="v3ar" id="v3ar"></div></div></div>`);
  d=$("#v3d");$("#v3Close").addEventListener("click",close3D);
- $("#v3Reset").addEventListener("click",()=>{const mv=$("#v3stage model-viewer");if(!mv)return;mv.cameraOrbit="30deg 57deg auto";mv.cameraTarget="auto auto auto";mv.fieldOfView="auto";mv.jumpCameraToGoal?.()});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!d.hidden){e.stopImmediatePropagation();e.preventDefault();close3D()}
-  if(e.key==="Tab"&&!d.hidden){const f=[...d.querySelectorAll("button:not([hidden]),model-viewer")].filter(x=>x.offsetParent);if(!f.length)return;const a=f[0],z=f.at(-1);if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}},true);
+  if(e.key==="Tab"&&!d.hidden){const f=[...d.querySelectorAll("button:not([hidden]),canvas[tabindex]")].filter(x=>x.offsetParent);if(!f.length)return;const a=f[0],z=f.at(-1);if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}},true);
  return d}
-function v3fail(msg){const st=$("#v3stage");if(st)st.innerHTML=`<div class="v3load"><span class="v3x">${ic("M12 8v5M12 16.5v.5M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z")}</span><b>The 3D tour couldn't be opened.</b><span>${esc(msg||"Try again, or use another browser such as Chrome, Edge or Safari.")}</span></div>`}
-async function open3D(src,title){const d=v3dEl();
+function v3fail(msg){const st=$("#v3stage");if(st)st.innerHTML=`<div class="v3load"><span class="v3x">${ic("M12 8v5M12 16.5v.5M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z")}</span><b>The tour couldn't be opened.</b><span>${esc(msg||"Try again, or use another browser such as Chrome, Edge or Safari.")}</span></div>`}
+async function open3D(src,title,o={}){const d=v3dEl(),kind=o.kind||"model",seq=++v3seq;
  if(d.hidden){v3back=document.activeElement;v3ovf=document.body.style.overflow}
- d.hidden=false;document.body.style.overflow="hidden";$("#v3t").textContent=title;$("#v3size").textContent="";$("#v3ar").innerHTML="";
- const st=$("#v3stage");st.innerHTML=`<div class="v3load"><span class="spin"></span><span>Loading 3D tour…</span></div>`;setTimeout(()=>$("#v3Close").focus(),30);
- let url;try{[url]=await Promise.all([typeof src==="string"?src:modelURL(src),need3D()])}catch(e){return v3fail(e.message==="Scan not found"?"This scan isn't stored in this browser. The owner can upload it again from the listing form.":"")}
- if(d.hidden||$("#v3t").textContent!==title)return;
- const mv=document.createElement("model-viewer");
- Object.entries({src:url,alt:"3D model of "+title,"camera-controls":"","touch-action":"none",ar:"","ar-modes":"webxr scene-viewer quick-look","ar-scale":"auto","ar-placement":"floor","shadow-intensity":"1","shadow-softness":"0.9",exposure:"1.05","environment-image":"neutral","camera-orbit":"30deg 57deg auto","max-camera-orbit":"auto 88deg auto","auto-rotate":"","auto-rotate-delay":"2500","rotation-per-second":"9deg","interaction-prompt":"none",tabindex:"0"}).forEach(([k,v])=>mv.setAttribute(k,v));
- mv.innerHTML=`<button slot="ar-button" class="btn primary v3arbtn">${ic(CUBE)}View in your space</button><div slot="progress-bar"></div>`;
- mv.addEventListener("load",()=>{st.querySelector(".v3load")?.remove();st.classList.add("ready");const z=mv.getDimensions();$("#v3size").textContent=`About ${z.x.toFixed(1)} m × ${z.z.toFixed(1)} m · true to scale`;
-  if(!mv.canActivateAR)$("#v3ar").innerHTML=`<p class="v3note">${ic("M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2")}<span>${matchMedia("(pointer:coarse)").matches?`<b>AR isn't available in this browser.</b> It works in Chrome on Android phones that support Google AR, and in Safari on iPhone and iPad, when the site is opened over a secure (https) link.`:`<b>See it in AR on your phone.</b> Open this listing on an Android phone or an iPhone and tap <b>View in your space</b> to place the room, at real size, where you're standing.`}</span></p>`},{once:true});
- mv.addEventListener("error",()=>v3fail(),{once:true});
- st.classList.remove("ready");st.appendChild(mv)}
-function close3D(){const d=$("#v3d");if(!d||d.hidden)return;d.hidden=true;$("#v3stage").innerHTML="";document.body.style.overflow=v3ovf;v3back?.focus?.()}
+ v3ctl?.dispose();v3ctl=null;
+ d.hidden=false;document.body.style.overflow="hidden";$("#v3t").textContent=title;$("#v3e").innerHTML=kind==="pano"?`${ic(PANO)}360° photo`:`${ic(CUBE)}3D tour`;$("#v3size").textContent="";$("#v3ar").innerHTML="";
+ const st=$("#v3stage");st.innerHTML=`<div class="v3load"><span class="spin"></span><span>Loading…</span></div>`;setTimeout(()=>$("#v3Close").focus(),30);
+ let url,mod;try{[url,mod]=await Promise.all([typeof src==="string"?src:kind==="pano"?panoURL(src):modelURL(src),import("./tour3d.js")])}
+ catch(e){return seq===v3seq&&v3fail(e.message==="Scan not found"?"This scan isn't stored in this browser. The owner can upload it again from the listing form.":e.message==="Photo not found"?"This 360° photo isn't stored in this browser. The owner can upload it again from the listing form.":"")}
+ if(seq!==v3seq||d.hidden)return;
+ st.innerHTML="";
+ const ctl=await mod.mount(st,{src:url,kind,arSlot:kind==="pano"?null:$("#v3ar"),loadModelViewer:loadMV,
+  onReady:i=>{if(seq===v3seq&&i.size)$("#v3size").textContent=`About ${i.size[0].toFixed(1)} m × ${i.size[1].toFixed(1)} m · true to scale`},
+  onError:e=>{if(seq===v3seq)v3fail(e?.message&&/WebGL/.test(e.message)?e.message+" Try Chrome, Edge or Safari.":"")}});
+ if(seq!==v3seq){ctl?.dispose();return}
+ v3ctl=ctl}
+function close3D(){const d=$("#v3d");if(!d||d.hidden)return;v3seq++;v3ctl?.dispose();v3ctl=null;d.hidden=true;$("#v3stage").innerHTML="";document.body.style.overflow=v3ovf;v3back?.focus?.()}
 const tour=l=>open3D(l,l.title);
+const tour360=l=>open3D(l,l.title,{kind:"pano"});
 /* fills a <select> with "All barangays", the town centre and every barangay of Daet, with how many places each has */
 function fillBrgy(sel,ls){if(!sel)return;const v=sel.value,cnt=n=>ls.filter(l=>l.area===n).length,pc=ls.filter(l=>poblacion(l.area)).length;
  const names=(G?G.brgy.map(b=>b.n):[]).sort((a,b)=>poblacion(a)-poblacion(b)||a.localeCompare(b,"en",{numeric:true}));
@@ -119,8 +124,10 @@ document.body.insertAdjacentHTML("beforeend",`
     <label class="field">Status<select id="aStatus"><option value="available">Available</option><option value="rented">Rented</option></select></label>
     <label class="field">Available from<input id="aFrom" maxlength="30" placeholder="e.g. Available now"></label>
     <label class="field full">Photos (up to 3)<input id="aPhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="note" id="aPhNote"></span><span class="thumbs" id="aThumbs"></span></label>
-    <label class="field full">3D scan (optional)<input id="aScan" type="file" accept=".glb,model/gltf-binary"><span class="note">Scan the space with a free phone app such as Polycam, Scaniverse or RealityScan, export it as a <b>.glb</b> file and add it here. Renters can then walk through it in 3D, or place it in their own room with AR.</span></label>
+    <label class="field full">3D scan (optional)<input id="aScan" type="file" accept=".glb,model/gltf-binary"><span class="note">Scan the space with a free phone app such as Polycam, Scaniverse or RealityScan, export it as a <b>.glb</b> file and add it here. Renters can then walk inside it in 3D, or place it at real size with AR.</span></label>
     <div class="full scanrow" id="aScanRow" hidden></div>
+    <label class="field full">360° photo (optional)<input id="aPano" type="file" accept="image/jpeg,image/png,image/webp"><span class="note">Take a full 360° photo of the main room with a 360 camera, or with the Photo Sphere / 360 mode of Google Camera or the Google Street View app. It must cover the whole sphere, so the photo is twice as wide as it is tall. Renters can look around it on their phone.</span></label>
+    <div class="full scanrow" id="aPanoRow" hidden></div>
    </div>
    <p class="formerr" role="alert" hidden></p>
    <div class="frow"><button class="btn" type="submit" id="aSubmit">Publish listing</button><button class="btn line" type="button" data-pt="list">Cancel</button></div>
@@ -517,7 +524,7 @@ function renderPortal(){if(!pvKind)return;if(!me)return closePortal();
  $("#llAdd").hidden=!(ll&&pvTab==="add");if(ll&&pvTab==="add")pmap?.redraw();
  const c=$("#pchat");if(c)c.scrollTop=c.scrollHeight}
 async function removeListing(id,quiet){const l=byId(id);if(!l)return;
- const dropScan=()=>{if(l.m3d)SCANS.del(id)};
+ const dropScan=()=>{if(l.m3d)SCANS.del(id);if(l.pano)SCANS.del("p:"+id)};
  if(!quiet&&!await ask(`Delete “${l.title}”?`,"Renters won't see it any more. Its messages and viewing requests are removed too.","Delete listing",true))return;
  if(mine.some(x=>x.id===id)){mine=mine.filter(x=>x.id!==id);store.set("mine",mine)}else{gone.add(id);store.set("gone",[...gone])}
  for(const k of Object.keys(threads))if(k.startsWith(id+"|"))delete threads[k];visits=visits.filter(v=>v.lid!==id);
@@ -535,17 +542,17 @@ async function toggleStatus(id){const l=byId(id);if(!l)return;const to=isAvail(l
  saveListing({...l,status:to,from:to==="available"?(l.from&&l.from!=="Rented"?l.from:"Available now"):l.from});toast(to==="rented"?"Marked as rented":"Marked as available");refreshViews()}
 
 /* ---------- add / edit listing ---------- */
-let pmap=null,pick=null,photos=[],scan=null,scanDrop=false;
+let pmap=null,pick=null,photos=[],scan=null,scanDrop=false,pano=null,panoDrop=false;
 $("#aAmen").innerHTML=AMEN.map(a=>`<label><input type="checkbox" value="${a}">${a}</label>`).join("");
 const PIN_NOTE="Click the map where the property is. The barangay is filled in for you.";
 const bedsVal=l=>isComm(l)?"c":l.bed==="Shared bed"||(l.beds===0&&l.bed!=="Studio")?"bs":l.bed==="Studio"?"0":String(Math.min(4,l.beds||1));
-function openForm(id){const f=$("#addForm");f.reset();clearErrs(f);delete f.dataset.tried;editId=id||null;photos=[];pick=null;scan=null;scanDrop=false;$("#aPinNote").textContent=PIN_NOTE;$("#aThumbs").innerHTML="";$("#aiWriteNote").textContent="";
+function openForm(id){const f=$("#addForm");f.reset();clearErrs(f);delete f.dataset.tried;editId=id||null;photos=[];pick=null;scan=null;scanDrop=false;pano=null;panoDrop=false;$("#aPinNote").textContent=PIN_NOTE;$("#aThumbs").innerHTML="";$("#aiWriteNote").textContent="";
  const l=id?byId(id):null;
  if(l){const set=(s,v)=>$(s).value=v??"";set("#aTitle",l.title);set("#aType",l.type);set("#aPrice",l.price);set("#aStreet",l.street);set("#aUni",l.uni);set("#aMin",l.min);set("#aBeds",bedsVal(l));set("#aBaths",l.baths??1);set("#aSqm",l.sqm||"");set("#aFurn",l.furnish||"Furnished");set("#aShare",l.share==="Whole unit"?"Whole unit":l.share==="Shared"?"Shared":"Solo");set("#aDesc",l.desc);set("#aRules",(l.rules||[]).join("\n"));set("#aHost",l.host);set("#aPhone",l.phone);set("#aStatus",l.status||"available");set("#aFrom",l.from&&l.from!=="Rented"?l.from:"Available now");
   $$("#aAmen input").forEach(i=>i.checked=l.amen.includes(i.value));pick={lat:l.lat,lng:l.lng,area:l.area};$("#aArea").value=l.area;$("#aPinNote").textContent="Pinned in "+areaLabel(l.area)+". Click the map to move it.";
   $("#aPhNote").textContent=(l.photos||[]).length?"Choosing new photos replaces the current ones.":"No photos yet. Drawings are shown until you add some."}
  else{$("#aHost").value=first(me.name);$("#aPhone").value=me.phone;$("#aFrom").value="Available now";$("#aPhNote").textContent="JPEG, PNG or WebP, up to 8 MB each."}
- $("#aSubmit").textContent=l?"Save changes":"Publish listing";scanRow();
+ $("#aSubmit").textContent=l?"Save changes":"Publish listing";scanRow();panoRow();
  if(!pmap)pmap=makeMap($("#pmap"),{onFirst:()=>pick?pmap.center(pick.lat,pick.lng,16):pmap.center(14.1115,122.9565,14.6),onPick:(la,ln)=>{const b=G.brgyAt(la,ln);if(!b){setErr($("#pmap"),"That spot is outside Daet. Pick a place inside the barangay borders.");return}pick={lat:la,lng:ln,area:b};setErr($("#pmap"),"");$("#aArea").value=b;$("#aPinNote").textContent="Pinned in "+areaLabel(b)+". Click again to move it.";pmap.setPins([{id:"new",lat:la,lng:ln,dot:true,label:"Your listing"}])}});
  pmap.setPins(pick?[{id:"new",lat:pick.lat,lng:pick.lng,dot:true,label:"Your listing"}]:[]);
  requestAnimationFrame(()=>{pmap.redraw();pick?pmap.center(pick.lat,pick.lng,16):pmap.center(14.1115,122.9565,14.6)})}
@@ -568,6 +575,25 @@ $("#aScanRow").addEventListener("click",e=>{const k=e.target.closest("[data-scan
  if(k==="prev")return scan?open3D(URL.createObjectURL(scan),val("#aTitle")||"Your 3D scan"):l&&tour(l);
  if(k==="del"){if(scan){scan=null;$("#aScan").value=""}else scanDrop=true}
  if(k==="undo")scanDrop=false;scanRow()});
+function panoRow(){const r=$("#aPanoRow"),l=editId?byId(editId):null,b=(k,t)=>`<button type="button" class="btn line sm" data-pano-a="${k}">${t}</button>`;
+ if(pano){r.hidden=false;r.innerHTML=`<span class="pill brand">${ic(PANO)}${esc(pano.name||"360° photo")} · ${pano.w}×${pano.h}</span>${b("prev","Preview in 360°")}${b("del","Remove")}`;return}
+ if(l&&hasPano(l)&&!panoDrop){r.hidden=false;r.innerHTML=`<span class="pill brand">${ic(PANO)}360° photo attached</span>${b("prev","Preview in 360°")}${b("del","Remove")}<span class="note">Choosing a new photo replaces it.</span>`;return}
+ r.hidden=!panoDrop;r.innerHTML=panoDrop?`<span class="note">The 360° photo will be removed when you save.</span>${b("undo","Undo")}`:""}
+/* 360° photos are checked for the 2:1 shape and scaled to at most 4096 px wide, which every phone GPU can show */
+$("#aPano").addEventListener("change",async e=>{const i=e.target,f=i.files[0];setErr(i,"");pano=null;if(!f)return panoRow();
+ const bad=m=>{setErr(i,m);i.value="";panoRow()};
+ if(!/^image\/(jpeg|png|webp)$/.test(f.type))return bad(f.name+" isn't a JPEG, PNG or WebP photo.");
+ if(f.size>40e6)return bad(`${f.name} is ${Math.round(f.size/1e6)} MB. Use a photo under 40 MB.`);
+ let img;try{img=await createImageBitmap(f)}catch{return bad(f.name+" couldn't be opened as a photo.")}
+ const iw=img.width,ih=img.height,ratio=iw/ih;
+ if(ratio<1.85||ratio>2.15){img.close?.();return bad(`This photo is ${iw}×${ih}, so it isn't a full 360° photo. A 360° photo is exactly twice as wide as it is tall (for example 5760×2880). Use Photo Sphere / 360 mode, or a 360 camera.`)}
+ const w=Math.min(4096,img.width),h=Math.round(w/2),c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);img.close?.();
+ const blob=await new Promise(ok=>c.toBlob(ok,"image/jpeg",.88));if(!blob)return bad(f.name+" couldn't be processed. Try another photo.");
+ blob.name=f.name;blob.w=w;blob.h=h;pano=blob;panoDrop=false;panoRow()});
+$("#aPanoRow").addEventListener("click",e=>{const k=e.target.closest("[data-pano-a]")?.dataset.panoA;if(!k)return;const l=editId?byId(editId):null;
+ if(k==="prev")return pano?open3D(URL.createObjectURL(pano),val("#aTitle")||"Your 360° photo",{kind:"pano"}):l&&tour360(l);
+ if(k==="del"){if(pano){pano=null;$("#aPano").value=""}else panoDrop=true}
+ if(k==="undo")panoDrop=false;panoRow()});
 VALID.addForm=()=>{const e=[],price=+val("#aPrice"),min=+val("#aMin"),baths=+val("#aBaths"),sqm=val("#aSqm");
  if(val("#aTitle").length<4)e.push(["#aTitle",val("#aTitle")?"Make the title at least 4 characters.":"Give the listing a title, like “Vinzons Avenue 2-bedroom apartment”."]);
  if(!val("#aPrice"))e.push(["#aPrice","Enter the monthly rent."]);else if(!(price>=500&&price<=500000))e.push(["#aPrice","Enter a monthly rent between ₱500 and ₱500,000."]);
@@ -584,11 +610,13 @@ function formListing(){const ty=$("#aType").value,b=$("#aBeds").value,base=editI
  const beds=b==="bs"||b==="c"||b==="0"?0:+b,bed=b==="bs"?"Shared bed":b==="0"?"Studio":b==="c"?"Commercial":beds===1?"1 bedroom":(b==="4"?"4+":beds)+" bedrooms";
  return {...(base||{id:"u"+Date.now(),rating:0,reviews:0,tint:mine.length%4,photos:[],hours:"9:00 AM to 6:00 PM",created:Date.now()}),title:val("#aTitle"),price:+val("#aPrice"),area:pick?.area||"",street:val("#aStreet"),uni:$("#aUni").value,min:+val("#aMin")||0,desc:val("#aDesc"),host:val("#aHost"),bed,beds,baths:+val("#aBaths")||0,sqm:+val("#aSqm")||0,furnish:$("#aFurn").value,share:$("#aShare").value,amen:$$("#aAmen input:checked").map(i=>i.value),icon:/Apartment|Dormitory|Condo|Commercial/.test(ty)?"building":"home",phone:PHONE(val("#aPhone"))?fmtPhone(val("#aPhone")):val("#aPhone"),type:ty,lat:pick?.lat,lng:pick?.lng,rules:val("#aRules").split("\n").map(s=>s.trim()).filter(Boolean),status:$("#aStatus").value,from:val("#aFrom")||"Available now",ownerId:me?.id}}
 $("#addForm").addEventListener("submit",e=>{e.preventDefault();const f=e.currentTarget;if(!me||me.role!=="landlord")return;if(!check(f,VALID.addForm()))return;
- const l=formListing(),st=l.status,sc=scan;if(photos.filter(Boolean).length)l.photos=photos.filter(Boolean);
+ const l=formListing(),st=l.status,sc=scan,pn=pano;if(photos.filter(Boolean).length)l.photos=photos.filter(Boolean);
  if(sc)l.m3d=true;else if(scanDrop){l.m3d=false;l.model=""}
+ if(pn)l.pano=true;else if(panoDrop)l.pano=false;
  if(!saveListing(l))return formErr(f,"Your browser's storage is full, so the listing couldn't be saved. Try fewer or smaller photos.");
  if(sc)SCANS.put(l.id,sc).catch(()=>{const x=byId(l.id);if(x){saveListing({...x,m3d:false});refreshViews()}toast("The 3D scan couldn't be stored in this browser, so the listing was saved without it")});else if(scanDrop)SCANS.del(l.id);
- scan=null;scanDrop=false;
+ if(pn)SCANS.put("p:"+l.id,pn).catch(()=>{const x=byId(l.id);if(x){saveListing({...x,pano:false});refreshViews()}toast("The 360° photo couldn't be stored in this browser, so the listing was saved without it")});else if(panoDrop)SCANS.del("p:"+l.id);
+ scan=null;scanDrop=false;pano=null;panoDrop=false;
  if(st==="rented")visits.filter(x=>x.lid===l.id&&x.status==="pending").forEach(x=>x.status="declined"),store.set("visits",visits);
  const was=editId;editId=null;f.reset();clearErrs(f);delete f.dataset.tried;pick=null;photos=[];pvTab="list";if($("#sort"))$("#sort").value="new";refreshViews();$("#pv").scrollTop=0;toast(was?"Changes saved":"Your listing is live on the map")});
 
@@ -601,7 +629,7 @@ const nPh=l=>nPics(l)||3;
 function specs(l){const s=[];if(isComm(l)){s.push([FI.store,"Commercial"])}else if(l.beds>0)s.push([FI.bed,l.beds+" bed"+(l.beds>1?"s":"")]);else s.push([FI.bed,l.bed==="Studio"?"Studio":"Bed space"]);
  if(l.baths)s.push([FI.bath,l.baths+" bath"+(l.baths>1?"s":"")]);if(l.sqm)s.push([FI.area,l.sqm+" m²"]);return s.map(([d,t])=>`<span>${ic(d)}${t}</span>`).join("")}
 function cardHTML(l,i=0){const b=badgeOf(l),tel=l.phone.replace(/\s/g,""),a=isAvail(l);return `<article class="card${a?"":" rented"}" data-id="${esc(l.id)}" tabindex="0" aria-label="${esc(l.title)}, ${peso(l.price)} a month" style="--i:${i}">
- <div class="car" data-i="0">${art(l,0)}${b?`<span class="badge ${b[1]}">${b[0]}</span>`:""}<button class="heart" data-fav="${esc(l.id)}" aria-pressed="${favs.has(l.id)}" aria-label="Save ${esc(l.title)}"><svg viewBox="0 0 24 24"><use href="#hrt"/></svg></button>${nPh(l)>1?`<button class="nav prev" data-car="-1" aria-label="Previous photo"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button class="nav next" data-car="1" aria-label="Next photo"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><div class="dots">${Array.from({length:nPh(l)},(_,i)=>`<i class="${i?"":"on"}"></i>`).join("")}</div>`:""}<span class="cprice">${peso(l.price)}<small>/mo</small></span>${has3D(l)?`<span class="b3d" title="Has a 3D tour">${ic(CUBE)}3D</span>`:""}</div>
+ <div class="car" data-i="0">${art(l,0)}${b?`<span class="badge ${b[1]}">${b[0]}</span>`:""}<button class="heart" data-fav="${esc(l.id)}" aria-pressed="${favs.has(l.id)}" aria-label="Save ${esc(l.title)}"><svg viewBox="0 0 24 24"><use href="#hrt"/></svg></button>${nPh(l)>1?`<button class="nav prev" data-car="-1" aria-label="Previous photo"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button class="nav next" data-car="1" aria-label="Next photo"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><div class="dots">${Array.from({length:nPh(l)},(_,i)=>`<i class="${i?"":"on"}"></i>`).join("")}</div>`:""}<span class="cprice">${peso(l.price)}<small>/mo</small></span>${has3D(l)?`<span class="b3d" title="Has a 3D tour">${ic(CUBE)}3D</span>`:hasPano(l)?`<span class="b3d" title="Has a 360° photo">${ic(PANO)}360°</span>`:""}</div>
  <div class="cinfo"><div class="ctop"><span class="ctype">${esc(l.type)}</span><span class="rate"><svg viewBox="0 0 24 24"><use href="#star"/></svg>${l.rating?l.rating.toFixed(1)+" <small>("+l.reviews+")</small>":"New"}</span></div>
  <h3>${esc(l.title)}</h3><p class="caddr">${ic("M12 22s-7-6.4-7-12a7 7 0 0 1 14 0c0 5.6-7 12-7 12zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5")}${esc(l.street)}, ${esc(areaLabel(l.area))}</p>
  <div class="cspecs">${specs(l)}</div>
@@ -625,13 +653,13 @@ function results(){
   if(bu&&l.price>bu)return false;
   if(bd){if(bd==="studio"?!(l.bed==="Studio"):isComm(l)||l.beds<+bd)return false}
   if(areaF==="poblacion"&&!poblacion(l.area))return false;if(areaF&&areaF!=="poblacion"&&l.area!==areaF)return false;
-  for(const f of filters){if(f==="rented")continue;if(f==="has3d"){if(!has3D(l))return false;continue}if(f==="near"?l.min>10||isComm(l):f==="solo"?!(l.share==="Solo"||l.share==="Whole unit"):f==="saved"?!favs.has(l.id):!l.amen.includes(f))return false}
+  for(const f of filters){if(f==="rented")continue;if(f==="has3d"){if(!hasTour(l))return false;continue}if(f==="near"?l.min>10||isComm(l):f==="solo"?!(l.share==="Solo"||l.share==="Whole unit"):f==="saved"?!favs.has(l.id):!l.amen.includes(f))return false}
   return true});
  const s=fv("#sort")||"new",by={new:(a,b)=>(b.created||0)-(a.created||0),low:(a,b)=>a.price-b.price,high:(a,b)=>b.price-a.price,near:(a,b)=>a.min-b.min,top:(a,b)=>(b.rating||0)-(a.rating||0),big:(a,b)=>(b.sqm||0)-(a.sqm||0)};
  return ls.sort((a,b)=>(isAvail(b)-isAvail(a))||(by[s]||by.new)(a,b));
 }
 function activeChips(){const out=[],lab=[];const ty=fv("#fType");if(ty)lab.push(["fType",(CATS.find(c=>c.k===ty)||{n:ty}).n]);if(fv("#fBudget"))lab.push(["fBudget","Up to "+peso(fv("#fBudget"))]);if(fv("#fBeds"))lab.push(["fBeds",fv("#fBeds")==="studio"?"Studio":fv("#fBeds")+"+ bedrooms"]);if(areaF)lab.push(["area",areaF==="poblacion"?"Town centre":"Brgy. "+areaF]);if(fv("#q"))lab.push(["q","“"+fv("#q")+"”"]);
- const fl={near:"Near campus",solo:"Private / whole unit",rented:"Including rented",saved:"Saved",has3d:"Has 3D tour"};for(const f of filters)lab.push(["f:"+f,fl[f]||f]);
+ const fl={near:"Near campus",solo:"Private / whole unit",rented:"Including rented",saved:"Saved",has3d:"Has 3D or 360° tour"};for(const f of filters)lab.push(["f:"+f,fl[f]||f]);
  return lab.map(([k,t])=>`<button class="achip" data-unset="${esc(k)}">${esc(t)}${ic("M6 6l12 12M18 6L6 18")}</button>`).join("")+(lab.length>1?`<button class="lnk2" id="clearAll2">Clear all</button>`:"")}
 function render(){if(!grid)return [];
  const ls=results(),n=all().filter(isAvail).length;
@@ -732,12 +760,12 @@ function renderListing(full){
  if(!full){$("#book").innerHTML=bookHTML(l);bindBook(l);return}
  const a=isAvail(l),n=Math.min(3,nPh(l));
  const facts=[[FI.home,"Type",l.type],isComm(l)?null:[FI.bed,"Bedrooms",l.beds>0?String(l.beds):l.bed==="Studio"?"Studio":"Bed space"],[FI.bath,"Bathrooms",String(l.baths??1)],l.sqm?[FI.area,"Floor area",l.sqm+" m²"]:null,[FI.sofa,"Furnishing",l.furnish||"Ask owner"],[FI.user,"For",l.share==="Whole unit"?"Whole unit":l.share==="Shared"?"Shared":"Private room"],isComm(l)?null:[FI.walk,"To "+school(l),l.min+" min"]].filter(Boolean);
- $("#ovBody").innerHTML=`<div class="galw"><div class="gal n${n}${a?"":" rented"}">${[0,1,2].slice(0,n).map(v=>`<button type="button" data-gi="${v}" aria-label="Show ${esc(capOf(l,v))}">${art(l,v,true)}<span class="cap">${esc(capOf(l,v))}</span></button>`).join("")}</div>${has3D(l)?`<button type="button" class="g3d" data-tour="${esc(l.id)}">${ic(CUBE)}<span>View in 3D</span><em>AR</em></button>`:""}</div>
+ $("#ovBody").innerHTML=`<div class="galw"><div class="gal n${n}${a?"":" rented"}">${[0,1,2].slice(0,n).map(v=>`<button type="button" data-gi="${v}" aria-label="Show ${esc(capOf(l,v))}">${art(l,v,true)}<span class="cap">${esc(capOf(l,v))}</span></button>`).join("")}</div>${has3D(l)?`<button type="button" class="g3d" data-tour="${esc(l.id)}">${ic(CUBE)}<span>Walk inside in 3D</span></button>`:hasPano(l)?`<button type="button" class="g3d" data-pano="${esc(l.id)}">${ic(PANO)}<span>View in 360°</span></button>`:""}</div>
  <div class="lay"><div>
   <div class="lsec"><div>${a?"":`<span class="pill off" style="margin-bottom:10px">Rented · not taking viewings</span>`}<p class="eyebrow">${esc(l.type)} · ${esc(areaLabel(l.area))}</p><h1 class="ltitle">${esc(l.title)}</h1><p class="muted lsub"><span class="rate" style="color:var(--ink)"><svg viewBox="0 0 24 24"><use href="#star"/></svg>${l.rating?l.rating.toFixed(1)+" · "+l.reviews+" reviews":"New listing"}</span><span>${esc(l.street)}, ${esc(areaLabel(l.area))}</span></p></div>
    <div class="facts">${facts.map(([d,k,v])=>`<div class="fact">${ic(d)}<div><span>${k}</span><b>${esc(v)}</b></div></div>`).join("")}</div></div>
   <div class="lsec"><h2>About this place</h2><p style="max-width:65ch">${esc(l.desc)}</p></div>
-  ${has3D(l)?`<div class="lsec"><div class="arow"><h2>3D tour</h2><span class="pill brand">${ic(CUBE)}${l.m3d?"Scanned by the owner":"3D scan"}</span></div><div class="t3card"><div class="t3art" aria-hidden="true">${ic(CUBE)}</div><div><p>Walk around the place in 3D before you visit. On your phone, tap <b>View in your space</b> to place it at real size with augmented reality (AR).</p><button type="button" class="btn primary sm" data-tour="${esc(l.id)}">${ic(CUBE)}Open 3D tour</button></div></div></div>`:""}
+  ${hasTour(l)?`<div class="lsec"><div class="arow"><h2>Virtual tour</h2>${has3D(l)?`<span class="pill brand">${ic(CUBE)}${l.m3d?"Scanned by the owner":"3D walkthrough"}</span>`:""}${hasPano(l)?`<span class="pill brand">${ic(PANO)}360° photo</span>`:""}</div><div class="t3card"><div class="t3art" aria-hidden="true">${ic(has3D(l)?CUBE:PANO)}</div><div><p>${has3D(l)?`Step inside and look around before you visit. Walk with the joystick and drag to look, or turn on <b>Motion</b> and move your phone. You can also switch to a dollhouse view, or place the unit at real size with AR on your phone.`:`Look around the place in 360°. Drag to look, or turn on <b>Motion</b> and move your phone.`}</p><div class="t3btns">${has3D(l)?`<button type="button" class="btn primary sm" data-tour="${esc(l.id)}">${ic(CUBE)}Walk inside in 3D</button>`:""}${hasPano(l)?`<button type="button" class="btn ${has3D(l)?"line":"primary"} sm" data-pano="${esc(l.id)}">${ic(PANO)}Open 360° photo</button>`:""}</div></div></div></div>`:""}
   <div class="lsec"><h2>Pricing</h2><div class="scroll"><table class="ptab"><thead><tr><th>Unit</th><th>Size</th><th>For</th><th class="num">Rent</th><th>Available</th></tr></thead><tbody><tr><td>${esc(l.type)}</td><td>${esc(bedTxt(l))}${l.sqm&&!isComm(l)?" · "+l.sqm+" m²":""}</td><td>${esc(l.share==="Whole unit"?"Whole unit":l.share==="Shared"?"Shared":"Private")}</td><td class="num"><b>${peso(l.price)}</b> / mo</td><td class="${a?"avail":"muted"}">${a?esc(l.from||"Available now"):"Rented"}</td></tr></tbody></table></div><p class="note">Ask ${esc(l.host)} about the deposit and what bills the rent covers before you commit.</p></div>
   ${insightHTML(l)}
   <div class="lsec"><h2>What this place offers</h2><div class="amen">${l.amen.length?l.amen.map(x=>`<div>${ic(ICON[x]||"M5 12l5 5 9-10")}<span>${esc(x)}</span></div>`).join(""):'<span class="muted">No amenities listed yet.</span>'}</div></div>
@@ -845,6 +873,7 @@ document.addEventListener("click",async e=>{const t=e.target;let el;
  if(el=t.closest("[data-pt]")){if(el.hasAttribute("data-new")||(el.dataset.pt==="add"&&!editId&&!pick))openForm(null);pvTab=el.dataset.pt;renderPortal();if(pvTab==="add")$("#pv").scrollTo({top:$("#pvBody .ptabs").offsetTop-80});return}
  if(el=t.closest("[data-th]")){selK=el.dataset.th;renderPortal();$("#rIn")?.focus();return}
  if(el=t.closest("[data-tour]")){const l=byId(el.dataset.tour);if(l)tour(l);return}
+ if(el=t.closest("[data-pano]")){const l=byId(el.dataset.pano);if(l)tour360(l);return}
  if(el=t.closest("[data-view]"))return openListing(el.dataset.view);
  if(el=t.closest("[data-similar]")){const c=el.dataset.similar;closeListing();return goRent({type:c})}
  if(el=t.closest("[data-car]")){e.stopPropagation();const c=el.closest(".car"),l=byId(c.closest(".card").dataset.id),n=nPh(l),i=((+c.dataset.i+ +el.dataset.car)%n+n)%n;c.dataset.i=i;const old=c.querySelector(":scope > img,:scope > svg");const tmp=document.createElement("div");tmp.innerHTML=art(l,i);const nw=tmp.firstElementChild;nw.classList.add("fadein");old.replaceWith(nw);c.querySelectorAll(".dots i").forEach((d,k)=>d.classList.toggle("on",k===i));return}
@@ -877,7 +906,7 @@ window.addEventListener("storage",e=>{if(!e.key||!e.key.startsWith("upa3_"))retu
  if(me){me=users.find(u=>u.id===me.id)||null;favs=new Set(me?favsBy[me.id]||[]:[])}refreshViews()});
 
 /* public API for ai.js and motion.js */
-window.UPA={open3D,tour,has3D,all,byId,isAvail,peso,esc,ic,FI,catOf,isComm,bedTxt,areaLabel,school,poblacion,cardHTML,openListing,goRent,setFilter,resetFilters,refresh,results,toast,check,setErr,clearErrs,formErr,VALID,val,need,art,nPics,insight,get me(){return me},get page(){return PAGE},formListing,pickSet:()=>!!pick,setBudget};
+window.UPA={open3D,tour,tour360,has3D,hasPano,hasTour,all,byId,isAvail,peso,esc,ic,FI,catOf,isComm,bedTxt,areaLabel,school,poblacion,cardHTML,openListing,goRent,setFilter,resetFilters,refresh,results,toast,check,setErr,clearErrs,formErr,VALID,val,need,art,nPics,insight,get me(){return me},get page(){return PAGE},formListing,pickSet:()=>!!pick,setBudget};
 
 refresh(false);homeRender();
 seedAccounts().then(()=>{const id=localStorage.getItem(SK)||sessionStorage.getItem(SK);me=users.find(u=>u.id===id)||null;favs=new Set(me?favsBy[me.id]||[]:[]);
