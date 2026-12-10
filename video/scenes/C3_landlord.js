@@ -61,10 +61,10 @@ module.exports = {
     await D.site.locator("#aScan").setInputFiles(path.join(__dirname, "../assets/models/riverside-studio-scan.glb"));
     await D.wait(300);
     const sr = await D.ev(() => { const p = document.querySelector("#aScanRow .pill").getBoundingClientRect(), bs = [...document.querySelectorAll("#aScanRow button")].map(b => b.getBoundingClientRect().right); return { x: p.x, y: p.y, w: p.width, h: p.height, right: Math.max(p.right, ...bs) }; });
-    D.set("hl", [{ id: "scan", x: sr.x, y: sr.y, w: sr.w, h: sr.h, r: 20, pad: 5, t0: D.t, t1: D.t + 1800 }]);
-    D.set("co", [{ id: "scan", site: [sr.right + 18, sr.y + sr.h / 2], html: "<b>3D scan attached</b><small>Exported as .glb from a free phone app</small>", t0: D.t + 100, t1: D.t + 1800 }]);
-    await D.wait(1700);
-    await D.click("#aSubmit", { ms: 800, post: 1000 });
+    D.set("hl", [{ id: "scan", x: sr.x, y: sr.y, w: sr.w, h: sr.h, r: 20, pad: 5, t0: D.t, t1: D.t + 1500 }]);
+    D.set("co", [{ id: "scan", site: [sr.right + 18, sr.y + sr.h / 2], html: "<b>3D scan attached</b><small>Exported as .glb from a free phone app</small>", t0: D.t + 100, t1: D.t + 1500 }]);
+    await D.wait(1200);
+    await D.click("#aSubmit", { ms: 700, post: 500 });
     // manage
     await s.at("manage");
     s.feat("manage", s.L("manage") + 150, "Feature 17 · Manage listings", `Edit, rent out, <span class="g">or remove</span>`, `Every change that matters asks for a <b>confirmation</b> first, so nothing is changed by mistake.`, ["Edit", "Mark as rented", ["Confirm dialogs", "hot"]]);

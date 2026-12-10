@@ -4,6 +4,8 @@ module.exports = {
   page: "/rent.html#room-9",
   async run(D) {
     const s = segment(D, "tour", "ar");
+    // the cut from the previous segment lands on this same listing: make sure its photos are decoded before frame one
+    await D.ev(() => Promise.all([...document.images].filter(i => { const r = i.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.width > 0; }).map(i => i.decode().catch(() => {}))));
     await D.ev(() => document.activeElement && document.activeElement.blur());
     s.feat("tour", 150, "Emerging tech · 3D tour", `A true-to-scale <span class="g">3D tour</span>`, `Turn it, zoom in and check the real size of the place before you travel. Powered by Google's <b>model-viewer</b>.`, ["WebGL", "glTF model", ["Real size", "hot"]]);
     await D.wait(600);
@@ -12,8 +14,8 @@ module.exports = {
     await D.wait(1300);
     // turn the model
     await D.move([560, 420], 700);
-    await D.drag([820, 408], 1500);
-    await D.wait(500);
+    await D.drag([820, 408], 1400);
+    await D.wait(100);
     await D.drag([690, 428], 1200);
     await s.at("tour", 7600);
     // zoom in
