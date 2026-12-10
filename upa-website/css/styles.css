@@ -832,7 +832,7 @@ footer .logo small{background:rgba(255,255,255,.1);color:#c5d0dc}
 @media (max-width:960px){body[data-page=rent] .aifab{bottom:84px}}
 @media (max-height:720px),(max-width:640px){.scrollcue{display:none}.hero{padding-bottom:110px}}
 
-/* map v2: pins stand on a circle at the exact spot, UNC stands out, selected barangay in green */
+/* map v2: pins stand on a circle at the exact spot, UCN stands out, selected barangay in green */
 .mpin::before{content:"";position:absolute;left:50%;bottom:-23px;width:13px;height:13px;margin-left:-6.5px;box-sizing:border-box;border-radius:50%;background:#fff;border:3px solid #121821;box-shadow:0 1px 4px rgba(0,0,0,.35);transition:background .15s,border-color .15s,transform .15s}
 .mpin:hover::before,.mpin.on::before{background:#121821;border-color:#fff;transform:scale(1.15)}
 .mpin.cl::before{border-color:var(--brand)}

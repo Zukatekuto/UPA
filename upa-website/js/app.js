@@ -24,7 +24,7 @@ const isAvail=l=>(l.status||"available")==="available";
 const owner=l=>l&&l.ownerId?users.find(u=>u.id===l.ownerId)||null:null;
 const mineL=l=>!!(me&&l&&l.ownerId===me.id);
 const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),2800)};
-const school=l=>l.uni.includes("Consolacion")?"La Consolacion":l.uni.includes("Mabini")?"Mabini Colleges":"UNC";
+const school=l=>l.uni.includes("Consolacion")?"La Consolacion":l.uni.includes("Mabini")?"Mabini Colleges":"UCN";
 const poblacion=a=>/^Barangay [IVX]+$/.test(a);
 const areaLabel=a=>poblacion(a)?a+", Daet":"Brgy. "+a+", Daet";
 const catOf=l=>(CATS.find(c=>c.types.includes(l.type))||CATS[0]).k;
@@ -800,7 +800,7 @@ function suggestions(q){q=q.trim().toLowerCase();if(!q)return[];const out=[];
  for(const c of CATS)if(c.n.toLowerCase().includes(q)||c.types.some(t=>t.toLowerCase().includes(q)))out.push({t:c.n,k:"Type",p:{type:c.k}});
  for(const a of AREAS)if(a.n.toLowerCase().includes(q)||a.k.toLowerCase().includes(q))out.push({t:a.n,k:"Area",p:{area:a.k}});
  for(const b of (G?G.brgy:[]))if(b.n.toLowerCase().includes(q)&&!AREAS.some(a=>a.k===b.n))out.push({t:b.n,k:"Barangay",p:{area:b.n}});
- for(const c of [["University of Camarines Norte","UNC"],["La Consolacion College Daet","La Consolacion"],["Mabini Colleges","Mabini"]])if((c[0]+" "+c[1]).toLowerCase().includes(q))out.push({t:"Near "+c[0],k:"School",p:{q:c[1]}});
+ for(const c of [["University of Camarines Norte","UCN"],["La Consolacion College Daet","La Consolacion"],["Mabini Colleges","Mabini"]])if((c[0]+" "+c[1]).toLowerCase().includes(q))out.push({t:"Near "+c[0],k:"School",p:{q:c[1]}});
  for(const l of all().filter(isAvail))if((l.title+" "+l.street).toLowerCase().includes(q))out.push({t:l.title,k:"Listing",go:()=>openListing(l.id)});
  return out.slice(0,7)}
 let sg=[],si=-1;const hsQ=$("#hsQ");

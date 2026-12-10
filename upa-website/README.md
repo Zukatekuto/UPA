@@ -42,7 +42,7 @@ the browser's local storage. To start fresh, clear site data for the page.
 Where AI is used:
 
 1. **AI search** on Rent a property and on the home search box: type a sentence
-   like "malapit sa UNC, may aircon, below 5k" and it sets the filters. If
+   like "malapit sa UCN, may aircon, below 5k" and it sets the filters. If
    nothing matches, it loosens the search one step at a time and says what it changed.
 2. **Assistant** (`assistant.html` and the "Ask UPA AI" button on every page):
    finds listings, compares areas and answers renting questions in English or Taglish.
