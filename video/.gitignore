@@ -1,0 +1,5 @@
+out/
+deliver/*.mp4
+deliver/*.wav
+node_modules/
+*.log

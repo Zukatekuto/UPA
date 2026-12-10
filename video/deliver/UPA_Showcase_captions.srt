@@ -1,0 +1,554 @@
+1
+00:00:06,400 --> 00:00:07,921
+Good day, panelists!
+
+2
+00:00:07,971 --> 00:00:13,340
+We are Group UPA from IT2A, and this
+is our IT105 final project: UPA,
+
+3
+00:00:13,390 --> 00:00:18,681
+Rent a Property in Daet, the web
+version of our midterm Android app,
+
+4
+00:00:18,731 --> 00:00:23,550
+a rental listing and inquiry
+system for landlords and renters.
+
+5
+00:00:24,400 --> 00:00:27,395
+I'm Lheo Angelo Bola,
+our fullstack developer.
+
+6
+00:00:27,445 --> 00:00:32,028
+With me are Jaden Abrera, our front-end
+developer, and Mervin Caranto,
+
+7
+00:00:32,078 --> 00:00:33,550
+our back-end developer.
+
+8
+00:00:34,400 --> 00:00:38,229
+Finding a rental in Daet is
+harder than it should be.
+
+9
+00:00:38,279 --> 00:00:43,719
+Listings are scattered across Facebook
+groups, group chats and paper signs.
+
+10
+00:00:43,769 --> 00:00:47,890
+Most posts don't show the exact
+location or a fair price,
+
+11
+00:00:47,940 --> 00:00:51,550
+so renters waste trips
+visiting place after place.
+
+12
+00:00:52,400 --> 00:00:55,329
+UPA puts every rental in one website.
+
+13
+00:00:55,379 --> 00:01:00,965
+Renters can search the way they talk,
+see each place on a map of Daet,
+
+14
+00:01:01,015 --> 00:01:05,232
+take a 3D tour, message the
+owner and book a viewing.
+
+15
+00:01:05,282 --> 00:01:09,016
+Owners get a free dashboard
+for their listings.
+
+16
+00:01:09,066 --> 00:01:14,893
+It's made for students, workers,
+families, business owners and landlords.
+
+17
+00:01:14,943 --> 00:01:17,550
+Jaden will show you how it works.
+
+18
+00:01:18,400 --> 00:01:21,502
+Thanks, Lheo. This is the UPA home page.
+
+19
+00:01:21,552 --> 00:01:25,441
+The headline types the kind
+of place you can rent,
+
+20
+00:01:25,491 --> 00:01:31,508
+and the search box accepts a barangay,
+a school, a street or a full sentence.
+
+21
+00:01:31,558 --> 00:01:36,550
+As I type, it suggests matching
+barangays, schools and listings.
+
+22
+00:01:37,400 --> 00:01:42,019
+Below, renters can browse by property
+type, see the newest listings,
+
+23
+00:01:42,069 --> 00:01:46,550
+and explore Daet by area, with the
+starting rent of each barangay.
+
+24
+00:01:47,400 --> 00:01:50,175
+This is the Rent a Property page.
+
+25
+00:01:50,225 --> 00:01:56,168
+Every listing appears as a card and
+as a price pin on our map of Daet.
+
+26
+00:01:56,218 --> 00:02:00,534
+I can filter by type, price,
+bedrooms and barangay,
+
+27
+00:02:00,584 --> 00:02:06,184
+and the Filters menu adds features
+like Wi-Fi, aircon and 3D tour.
+
+28
+00:02:06,234 --> 00:02:10,550
+Every change updates the
+cards and the map at once.
+
+29
+00:02:11,400 --> 00:02:14,774
+With the barangay picker,
+I'll choose Bagasbas.
+
+30
+00:02:14,824 --> 00:02:18,709
+The map zooms in and highlights
+its boundary in green,
+
+31
+00:02:18,759 --> 00:02:21,550
+and only the places in Bagasbas remain.
+
+32
+00:02:22,400 --> 00:02:27,886
+The Map page shows every rental in
+Daet in one view, grouped by barangay,
+
+33
+00:02:27,936 --> 00:02:30,313
+with the UNC campus highlighted.
+
+34
+00:02:30,363 --> 00:02:36,152
+We drew this map ourselves from OpenStreetMap
+data, so it even works offline.
+
+35
+00:02:36,202 --> 00:02:40,550
+Nearby pins group together,
+and clicking a group zooms in.
+
+36
+00:02:41,400 --> 00:02:43,080
+Let's open a listing.
+
+37
+00:02:43,130 --> 00:02:50,167
+Each one has a photo gallery, the key facts,
+amenities, house rules and nearby places.
+
+38
+00:02:50,217 --> 00:02:58,078
+The price check compares the rent with similar
+places in Daet and tells you if it's a good deal,
+
+39
+00:02:58,128 --> 00:03:00,550
+a fair price or above typical.
+
+40
+00:03:01,400 --> 00:03:08,586
+Renters can save a place with the heart
+button, and every listing has its own link,
+
+41
+00:03:08,636 --> 00:03:11,550
+so it can be shared or bookmarked.
+
+42
+00:03:12,400 --> 00:03:15,836
+Now, our first emerging
+technology: 3D tours.
+
+43
+00:03:15,886 --> 00:03:20,873
+Listings with a 3D badge open a
+true-to-scale model of the place.
+
+44
+00:03:20,923 --> 00:03:24,359
+I can turn it, zoom in
+and see its real size,
+
+45
+00:03:24,409 --> 00:03:29,550
+so renters from other towns can
+check the layout before travelling.
+
+46
+00:03:30,400 --> 00:03:35,969
+On a phone, the View in your space
+button starts augmented reality.
+
+47
+00:03:36,019 --> 00:03:40,498
+AR places the room at real
+size where you're standing,
+
+48
+00:03:40,548 --> 00:03:44,105
+so you can walk around
+it before you visit.
+
+49
+00:03:44,155 --> 00:03:48,550
+It works with Chrome on
+Android and Safari on iPhone.
+
+50
+00:03:49,400 --> 00:03:56,599
+The site also has a How it works guide with
+a safety checklist, a For owners page,
+
+51
+00:03:56,649 --> 00:04:01,550
+and a Help page with searchable
+FAQs and a contact form.
+
+52
+00:04:02,400 --> 00:04:07,002
+Finally, the whole site has
+a light and a dark theme,
+
+53
+00:04:07,052 --> 00:04:11,741
+and every page adapts to
+phones, tablets and desktops.
+
+54
+00:04:11,791 --> 00:04:14,550
+Mervin will now show you UPA AI.
+
+55
+00:04:15,400 --> 00:04:16,669
+Thank you, Jaden.
+
+56
+00:04:16,719 --> 00:04:21,170
+Our second emerging technology
+is artificial intelligence.
+
+57
+00:04:21,220 --> 00:04:24,817
+With AI search, renters
+type the way they talk.
+
+58
+00:04:24,867 --> 00:04:29,550
+Let me type in Taglish: malapit
+sa UNC, may aircon, below 5k.
+
+59
+00:04:30,400 --> 00:04:35,137
+UPA AI turns the sentence into
+filters: near campus, aircon,
+
+60
+00:04:35,187 --> 00:04:38,806
+and under five thousand
+pesos, shown as chips.
+
+61
+00:04:38,856 --> 00:04:44,550
+If nothing matches, it loosens the
+search and tells you what it changed.
+
+62
+00:04:45,400 --> 00:04:47,745
+Next is the UPA AI assistant,
+
+63
+00:04:47,795 --> 00:04:52,866
+open from the top menu or the
+Ask UPA AI button on every page.
+
+64
+00:04:52,916 --> 00:04:58,895
+I'll ask for a furnished studio near
+La Consolacion under seven thousand.
+
+65
+00:04:58,945 --> 00:05:04,760
+The answer streams in live from GPT-OSS
+120B, a free open-weight model,
+
+66
+00:05:04,810 --> 00:05:09,550
+and it recommends only real
+listings, as cards I can open.
+
+67
+00:05:10,400 --> 00:05:13,109
+It also answers renting questions.
+
+68
+00:05:13,159 --> 00:05:16,843
+When I ask how much
+deposit is normal in Daet,
+
+69
+00:05:16,893 --> 00:05:21,550
+it explains it and reminds
+renters to visit before paying.
+
+70
+00:05:22,400 --> 00:05:26,922
+To save places, message owners
+or book viewings, users sign in.
+
+71
+00:05:26,972 --> 00:05:30,841
+Errors appear right under
+the field that needs fixing,
+
+72
+00:05:30,891 --> 00:05:33,381
+passwords are checked for strength,
+
+73
+00:05:33,431 --> 00:05:37,155
+and new accounts are verified
+with a six-digit code.
+
+74
+00:05:37,205 --> 00:05:39,550
+I'll use the renter demo account.
+
+75
+00:05:40,400 --> 00:05:45,056
+To book a viewing, I pick a
+date from our custom calendar.
+
+76
+00:05:45,106 --> 00:05:50,249
+It only offers half-hour slots
+within the owner's viewing hours.
+
+77
+00:05:50,299 --> 00:05:54,550
+I choose a time and a purpose,
+then send the request.
+
+78
+00:05:55,400 --> 00:06:00,308
+On the Message owner tab, I tap a quick
+question: is this still available?
+
+79
+00:06:00,358 --> 00:06:05,669
+The owner's reply arrives in the same
+chat, unread messages show in the top bar,
+
+80
+00:06:05,719 --> 00:06:08,550
+and my requests are
+tracked in My viewings.
+
+81
+00:06:09,400 --> 00:06:11,127
+Now the landlord side.
+
+82
+00:06:11,177 --> 00:06:17,025
+The dashboard shows the owner's listings,
+inquiries and viewing requests,
+
+83
+00:06:17,075 --> 00:06:21,550
+and a viewing can be confirmed
+or declined in one click.
+
+84
+00:06:22,400 --> 00:06:27,052
+To add a listing, the owner
+pins the place on the map,
+
+85
+00:06:27,102 --> 00:06:30,186
+and the barangay fills in by itself.
+
+86
+00:06:30,236 --> 00:06:35,236
+Write with UPA AI drafts the
+description from the details,
+
+87
+00:06:35,286 --> 00:06:41,331
+and the owner can attach a 3D scan
+from a free phone app like Polycam.
+
+88
+00:06:41,381 --> 00:06:42,550
+Then, publish.
+
+89
+00:06:43,400 --> 00:06:48,173
+Owners can edit a listing, mark
+it as rented, or delete it.
+
+90
+00:06:48,223 --> 00:06:54,550
+Each of these asks for a confirmation
+first, so nothing is changed by mistake.
+
+91
+00:06:55,400 --> 00:06:58,849
+Thanks, Mervin. Now, how
+we converted the app.
+
+92
+00:06:58,899 --> 00:07:04,326
+Our midterm project was a native
+Android app in Kotlin with XML layouts.
+
+93
+00:07:04,376 --> 00:07:09,498
+We listed its 21 screens and mapped
+each one to a web page or panel.
+
+94
+00:07:09,548 --> 00:07:14,823
+Activities became HTML pages, the
+bottom navigation became a top menu,
+
+95
+00:07:14,873 --> 00:07:18,550
+and the Kotlin logic was
+rewritten in JavaScript.
+
+96
+00:07:19,400 --> 00:07:24,975
+Data in SharedPreferences moved to the
+browser's local storage and IndexedDB,
+
+97
+00:07:25,025 --> 00:07:31,550
+and Android-only parts like the date picker
+and the osmdroid map were rebuilt for the web.
+
+98
+00:07:32,400 --> 00:07:37,684
+The site uses HTML, CSS and plain
+JavaScript, with no front-end framework.
+
+99
+00:07:37,734 --> 00:07:41,216
+Google's model-viewer
+powers the 3D tours and AR,
+
+100
+00:07:41,266 --> 00:07:46,550
+the Web Crypto API hashes passwords,
+and OpenStreetMap data draws our map.
+
+101
+00:07:47,400 --> 00:07:51,553
+Here's how the system works.
+The pages load from our server.
+
+102
+00:07:51,603 --> 00:07:56,946
+Accounts, listings, messages and viewings
+are saved in the browser's storage,
+
+103
+00:07:56,996 --> 00:08:02,550
+uploaded 3D scans in IndexedDB, and only
+AI questions travel through the server.
+
+104
+00:08:03,400 --> 00:08:04,607
+That small Node.
+
+105
+00:08:04,657 --> 00:08:09,007
+js server runs on Render and
+relays AI requests to Groq,
+
+106
+00:08:09,057 --> 00:08:12,307
+so the API key stays secret on the server.
+
+107
+00:08:12,357 --> 00:08:16,550
+Every push to GitHub redeploys
+the site automatically.
+
+108
+00:08:17,400 --> 00:08:18,487
+Under the hood,
+
+109
+00:08:18,537 --> 00:08:25,161
+UPA AI sends the renter's message and the
+current listings to GPT-OSS 120B through Groq.
+
+110
+00:08:25,211 --> 00:08:29,407
+If a model reaches its free
+limit, Qwen answers instead,
+
+111
+00:08:29,458 --> 00:08:35,550
+and if the AI can't be reached, a built-in
+offline engine keeps the site working.
+
+112
+00:08:36,400 --> 00:08:41,844
+We tested every feature with automated
+Playwright tests at seven screen sizes,
+
+113
+00:08:41,894 --> 00:08:47,550
+from 320 to 1920 pixels, in light and dark
+mode, and every automated test passed.
+
+114
+00:08:48,400 --> 00:08:51,826
+That's UPA: Rent a Property in Daet.
+
+115
+00:08:51,876 --> 00:08:55,881
+One website to search, ask, tour and rent.
+
+116
+00:08:55,931 --> 00:08:59,550
+Thank you for watching, and God bless!
+
