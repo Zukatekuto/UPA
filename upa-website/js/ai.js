@@ -1,13 +1,14 @@
 /* UPA AI: rental assistant, AI search and listing writer.
-   Uses a free open-weight model (GPT-OSS or Qwen) through Groq or OpenRouter when
-   config/ai-config.js has a key,
-   otherwise a built-in offline engine that reads the same listings. */
+   Uses free AI models through Groq, Google Gemini or OpenRouter: through the UPA server
+   (server.js keeps the keys) or with a key in config/ai-config.js.
+   Otherwise a built-in offline engine that reads the same listings. */
 (() => {
 const U=window.UPA;if(!U)return;
 const {esc,peso,ic,FI}=U,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const {CATS,AMEN,AREAS}=window.UPA_DATA;
 const CFG=window.UPA_AI_CONFIG||{};
-const EP={groq:"https://api.groq.com/openai/v1/chat/completions",openrouter:"https://openrouter.ai/api/v1/chat/completions"};
+const EP={groq:"https://api.groq.com/openai/v1/chat/completions",gemini:"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",openrouter:"https://openrouter.ai/api/v1/chat/completions"};
+const PNAME={groq:"Groq",gemini:"Google Gemini",openrouter:"OpenRouter"},KEYVAR={groq:"GROQ_API_KEY",gemini:"GEMINI_API_KEY",openrouter:"OPENROUTER_API_KEY"};
 /* every model UPA AI may use, in order: the main provider's models, then an optional backup provider */
 const BK=CFG.backup||{};
 let MODELS=[...(CFG.apiKey&&EP[CFG.provider||"groq"]?[CFG.model||"openai/gpt-oss-120b",...(CFG.fallbackModels||[])].map(m=>(CFG.provider||"groq")+"|"+m):[]),
@@ -21,25 +22,33 @@ const PROXY=CFG.proxy===false?"":(CFG.proxy||"/api/ai");
 const proxyReady=!MODELS.length&&PROXY&&/^https?:$/.test(location.protocol)
  ?fetch(PROXY+"/status",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.ok&&Array.isArray(j.models)&&j.models.length){MODELS=j.models.map(m=>"proxy:"+m);model=pickModel();document.dispatchEvent(new Event("upa:aimodel"))}}).catch(()=>{})
  :Promise.resolve();
-const modelName=()=>{const m=(model||"").split("|").pop().toLowerCase();return /gpt-oss-120b/.test(m)?"GPT-OSS 120B":/gpt-oss-20b/.test(m)?"GPT-OSS 20B":/qwen/.test(m)?"Qwen":/llama-3\.3|70b/.test(m)?"Llama 3.3 70B":/llama/.test(m)?"Llama":m.split("/").pop()};
+const modelName=()=>{const m=(model||"").split("|").pop().toLowerCase(),g=(m.match(/gemini-(\d[\d.]*)/)||[])[1];
+ return /gpt-oss-120b/.test(m)?"GPT-OSS 120B":/gpt-oss-20b/.test(m)?"GPT-OSS 20B":/qwen/.test(m)?"Qwen":/llama-3\.3|70b/.test(m)?"Llama 3.3 70B":/llama/.test(m)?"Llama":
+  /gemini/.test(m)?"Gemini"+(g?" "+g:"")+(/flash-lite/.test(m)?" Flash-Lite":/flash/.test(m)?" Flash":/pro/.test(m)?" Pro":""):
+  m==="openrouter/free"?"OpenRouter (free)":m.split("/").pop().replace(/:free$/,"")};
 const SPARK=ic(FI.sparkle);
 const BRGY=(window.UPA_MAP.G?.brgy||[]).map(b=>b.n);
 
 /* ---------- AI client (OpenAI-compatible, streaming) ---------- */
-/* Free models have a per-minute token limit each, so a busy model is skipped for a while and the
-   next one answers (each model has its own limit). Only if every model is busy for more than a few
-   seconds does UPA AI fall back to offline answers. */
-const cool={};
+/* Free models have a per-minute limit each, so a busy model is skipped for a while and the
+   next one answers (each model has its own limit). A service whose key is refused, or a model that
+   no longer exists, is skipped too, so another service can answer. Only if every model fails or is
+   busy for more than a few seconds does UPA AI fall back to offline answers. */
+/* remembered for this browser tab, so the next page doesn't try a refused key again */
+const cool=(()=>{try{return JSON.parse(sessionStorage.getItem("upa_ai_cool"))||{}}catch(e){return {}}})();
+const rest=(m,ms)=>{cool[m]=Date.now()+ms;try{sessionStorage.setItem("upa_ai_cool",JSON.stringify(cool))}catch(e){}};
 const resetMs=h=>{const v=h.get("retry-after");if(v&&isFinite(+v))return +v*1000;const t=h.get("x-ratelimit-reset-tokens")||h.get("x-ratelimit-reset-requests")||"";
  let ms=0;for(const [,n,u] of t.matchAll(/([\d.]+)(ms|h|m|s)/g))ms+=+n*({ms:1,s:1e3,m:6e4,h:36e5}[u]);return ms||20000};
 const busy=m=>(cool[m]||0)>Date.now();
 async function llm(messages,opt={}){let last;await proxyReady;
  for(let round=0;round<2;round++){
   const free=MODELS.filter(m=>!busy(m));   // the main model first whenever it has room again
-  for(const m of free){try{const out=await llm1(m,messages,opt);if(m!==model){model=m;try{sessionStorage.setItem("upa_ai_model",m)}catch(e){}document.dispatchEvent(new Event("upa:aimodel"))}return out}
+  for(const m of free){if(busy(m))continue;try{const out=await llm1(m,messages,opt);if(m!==model){model=m;try{sessionStorage.setItem("upa_ai_model",m)}catch(e){}document.dispatchEvent(new Event("upa:aimodel"))}return out}
    catch(e){last=e;if(e.name==="AbortError")throw e;
-    if(e.status===429||e.status>=500||!e.status){cool[m]=Date.now()+Math.min(e.wait||20000,10*6e4);continue}
-    if(e.status===404||(e.status===400&&/model|decommission|not found/i.test(e.message)))continue;throw e}}
+    if(e.status===429||e.status>=500||!e.status){rest(m,Math.min(e.wait||20000,10*6e4));continue}
+    if(e.status===401||e.status===403){const pre=m.split("|")[0]+"|";MODELS.forEach(x=>{if(x.startsWith(pre))rest(x,10*6e4)});continue}
+    if(e.status===404||e.status===410||(e.status===400&&/model|decommission|not found/i.test(e.message))){rest(m,30*6e4);continue}
+    if(e.status>=400&&e.status<500)continue;throw e}}
   const soon=Math.min(...MODELS.map(m=>cool[m]||0))-Date.now();
   if(round||soon>9000)break;opt.onWait?.();await new Promise(r=>setTimeout(r,Math.max(400,soon+250)))}
  throw last||Object.assign(new Error("The free AI limit was reached for now (429). Try again in a minute."),{status:429})}
@@ -48,18 +57,22 @@ async function llm1(id,messages,{json=false,onToken,max=550,signal}={}){
  const body={model:mdl,messages,temperature:json?0:CFG.temperature??.4,max_tokens:max,stream:!!onToken};
  if(/gpt-oss/i.test(mdl)&&prov==="groq")body.reasoning_effort="low";
  if(/qwen3/i.test(mdl)&&prov==="groq")body.reasoning_effort="none";
- if(json)body.response_format={type:"json_object"};
+ if(json&&(viaProxy||prov==="groq"))body.response_format={type:"json_object"};   // the server drops it again if a model refuses it
  if(viaProxy)body.provider=prov;
+ else if(prov==="gemini"||prov==="openrouter")body.max_tokens+=1500;   // room for models that think before answering
  const headers=viaProxy?{"Content-Type":"application/json"}:{"Content-Type":"application/json","Authorization":"Bearer "+key};
  if(prov==="openrouter"&&!viaProxy){headers["HTTP-Referer"]=location.origin&&location.origin!=="null"?location.origin:"https://upa.local";headers["X-Title"]="UPA Daet Rentals"}
  const r=await fetch(viaProxy?PROXY+"/chat":EP[prov],{method:"POST",headers,body:JSON.stringify(body),signal});
- if(!r.ok){let m="";try{m=(await r.json()).error?.message||""}catch(e){}const err=new Error(r.status===401?(viaProxy?"The AI key on the server was refused (401). Check GROQ_API_KEY on the server.":"The AI key was refused (401). Check apiKey in config/ai-config.js."):r.status===429?"The free AI limit was reached for now (429). Try again in a minute.":"AI service error "+r.status+(m?": "+m:""));err.status=r.status;if(r.status===429)err.wait=resetMs(r.headers);throw err}
- if(!onToken){const d=await r.json();return d.choices?.[0]?.message?.content||""}
+ if(!r.ok){let m="";try{const j=await r.json();m=(Array.isArray(j)?j[0]:j)?.error?.message||""}catch(e){}const err=new Error(r.status===401||r.status===403?(viaProxy?"The "+(PNAME[prov]||prov)+" key on the server was refused ("+r.status+"). Check "+(KEYVAR[prov]||"the key")+" on the server.":"The "+(PNAME[prov]||prov)+" key was refused ("+r.status+"). Check the apiKey in config/ai-config.js."):r.status===429?"The free AI limit was reached for now (429). Try again in a minute.":"AI service error "+r.status+(m?": "+m:""));err.status=r.status;if(r.status===429)err.wait=resetMs(r.headers);throw err}
+ if(!onToken){const d=await r.json(),t=d.choices?.[0]?.message?.content||"";if(!t.trim())throw empty();return t}
  const rd=r.body.getReader(),dec=new TextDecoder();let buf="",out="";
  for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
   while((i=buf.indexOf("\n"))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith("data:"))continue;const p=line.slice(5).trim();if(p==="[DONE]")continue;
    try{const t=JSON.parse(p).choices?.[0]?.delta?.content;if(t){out+=t;onToken(out)}}catch(e){}}}
+ if(!out.trim())throw empty();
  return out}
+/* a thinking model can spend its whole token allowance thinking and return nothing: try the next model */
+const empty=()=>Object.assign(new Error("The AI model returned an empty answer"),{status:0});
 
 document.addEventListener("upa:aimodel",()=>document.querySelectorAll(".aimn").forEach(e=>{e.textContent=modelName()+" · online";e.parentElement.querySelector(".dot")?.classList.add("on")}));
 /* ---------- understanding a request (offline parser) ---------- */

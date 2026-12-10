@@ -3,7 +3,7 @@
 A rental website for Daet, Camarines Norte: rooms, bed spaces, apartments,
 houses and commercial spaces, with a street map, owner messaging, viewing
 bookings, a landlord dashboard, **3D tours with AR**, and **UPA AI**, an assistant
-powered by free open-weight AI models (GPT-OSS and Qwen) through Groq.
+powered by free AI models through Groq (GPT-OSS and Qwen), Google Gemini or OpenRouter.
 
 Open `index.html` in Chrome, Edge or Firefox. No install or server is needed.
 
@@ -50,19 +50,25 @@ Where AI is used:
    places in Daet (Good deal / Fair price / Above typical).
 4. **Listing writer** in the landlord dashboard: "Write with UPA AI" drafts the description.
 
-The models run on Groq's free API: **GPT-OSS 120B** first, then Qwen and GPT-OSS 20B.
-(Groq has retired its Llama chat models, so these open-weight models take their place.)
-On the free plan each model allows about 8,000 tokens a minute and 1,000 requests a
-day, and one question uses about 2,000 tokens. When a model reaches its limit, UPA AI
-switches to the next one at once and goes back to the main model when it has room.
-Only if all of them are busy does it answer from **offline mode**, a built-in engine
-(also used when there is no key). For more room, add an OpenRouter key under `backup`
-in `config/ai-config.js`, or turn on Groq's pay-as-you-go plan.
+UPA AI can use three free AI services. One key is enough; with more than one, UPA AI
+moves to the next service whenever a model is busy or a key stops working:
 
-To set or change the key:
+| Service | Free key | Models UPA AI uses | Free limits (Dec 2026) |
+|---|---|---|---|
+| **Groq** | https://console.groq.com → API Keys (`gsk_…`) | GPT-OSS 120B, Qwen, GPT-OSS 20B | about 1,000 requests a day and 8,000 tokens a minute per model |
+| **Google Gemini** | https://aistudio.google.com → Get API key (`AIza…`) | Gemini 3.1 Flash-Lite, Gemini Flash | a small daily allowance; Google may use free-tier prompts to improve its products |
+| **OpenRouter** | https://openrouter.ai/keys (`sk-or-…`) | `openrouter/free` (picks one of its free models) | 20 a minute, 50 a day (1,000 a day after a one-time $10 credit) |
+
+One question uses about 2,000 tokens. When a model reaches its limit, UPA AI switches to the
+next one at once (Groq's models first, then Gemini, then OpenRouter) and goes back to the main
+model when it has room. Only if all of them are busy does it answer from **offline mode**, a
+built-in engine (also used when there is no key).
+
+To try it on your own laptop without the server (opening `index.html` from the files):
 
 1. Go to https://console.groq.com, sign in, open **API Keys**, create a key (starts with `gsk_`).
-2. Paste it as `apiKey` in `config/ai-config.js`.
+2. Paste it as `apiKey` in `config/ai-config.js` (for Gemini or OpenRouter, also change
+   `provider` and `model`; the comments in the file show how).
 3. Reload the page. The assistant header shows "GPT-OSS 120B · online".
 
 A key in this file can be read by anyone who has the files, which is fine for a
@@ -71,18 +77,24 @@ class demo on your own laptop. Delete or regenerate the key when the demo is ove
 ## Putting it online (Render) with the key kept secret
 
 The repository has a small server, `server.js` (no packages to install, Node 18+). It serves
-this website and passes UPA AI questions to Groq, so the key stays on the server: leave
-`apiKey` empty in `config/ai-config.js` and the page uses the server automatically.
+this website and passes UPA AI questions to Groq, Gemini or OpenRouter, so the keys stay on
+the server: leave `apiKey` empty in `config/ai-config.js` and the page uses the server automatically.
 
 - **Run it on your computer:** `GROQ_API_KEY=gsk_... node server.js`, then open http://localhost:3000
   (Windows PowerShell: `$env:GROQ_API_KEY="gsk_..."; node server.js`).
 - **Render:** New → Blueprint → pick the repository. Render reads `render.yaml` and asks for
-  `GROQ_API_KEY`; paste your key there. You get an `https://….onrender.com` link (AR works on phones).
+  the keys; paste at least one. You get an `https://….onrender.com` link (AR works on phones).
+- **Adding or changing a key later:** open the service in Render → **Environment** → add or edit
+  `GROQ_API_KEY`, `GEMINI_API_KEY` or `OPENROUTER_API_KEY` → **Save, rebuild and deploy**.
+- **Checking it:** open `https://<your-site>.onrender.com/api/ai/status` (or `/api/status`).
+  `"ok": true` with a list of models means UPA AI is online; `"ok": false` means no key is set.
+  If that page says "Page not found", the site is running as a Render *Static Site* instead of
+  the Node web service from `render.yaml`, so UPA AI can't reach the server; create it with
+  New → Blueprint.
 - **Updating:** push to the branch named in `render.yaml` and Render redeploys by itself.
-  Nothing needs to be deleted. To change the key, edit `GROQ_API_KEY` under the service's
-  Environment tab; Render restarts the server.
-- Optional settings on the server: `GROQ_MODELS` (comma-separated, main model first),
-  `OPENROUTER_API_KEY` and `OPENROUTER_MODELS` (backup), `AI_RATE_PER_MIN` (default 20 per visitor).
+  Nothing needs to be deleted.
+- Optional settings on the server: `GROQ_MODELS`, `GEMINI_MODELS`, `OPENROUTER_MODELS`
+  (comma-separated, main model first), `AI_RATE_PER_MIN` (default 20 per visitor).
 - On Render's free plan the server sleeps after about 15 minutes without visitors; the first
   visit after that takes up to a minute to load.
 
@@ -119,7 +131,7 @@ Open the listing and choose **Walk inside in 3D** or **View in 360°**.
 - `css/styles.css`: all styles (light and dark themes, animations)
 - `js/data.js`: listings, property types, amenities, FAQ
 - `js/app.js`: accounts, listings, filters, messages, viewings, dashboard
-- `js/ai.js`: UPA AI (Groq API + offline engine)
+- `js/ai.js`: UPA AI (Groq, Gemini and OpenRouter + offline engine)
 - `js/tour3d.js`, `js/vendor/three.bundle.min.js`: the 3D and 360° tour viewer
 - `js/vendor/model-viewer.min.js`: AR on phones
 - `images/models/`: the demo 3D interiors (built by `../tools/3d`)
