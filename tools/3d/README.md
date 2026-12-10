@@ -5,10 +5,11 @@ need them to run. Use them only to change a demo interior or update three.js.
 
 | Output | What it is |
 | --- | --- |
-| `upa-website/js/vendor/three.bundle.min.js` | three.js plus GLTFLoader and RoomEnvironment, bundled for `js/tour3d.js` |
+| `upa-website/js/vendor/three.bundle.min.js` | three.js plus GLTFLoader and RoomEnvironment as one classic script (global `THREE`) for `js/tour3d.js` |
 | `upa-website/images/models/room.glb` | Listing 1, the rooftop room (3.5 × 4.0 m) |
 | `upa-website/images/models/studio.glb` | Listing 9, the studio with kitchen and bathroom (5.2 × 5.0 m) |
 | `upa-website/images/models/apt2br.glb` | Listing 8, the 2-bedroom apartment with balcony (6.6 × 9.6 m) |
+| `upa-website/images/models/*.glb.js` | The same models as base64, used only when the site is opened from the files (`file://`), where `fetch()` is blocked |
 
 ## Build
 
@@ -18,6 +19,7 @@ npm install
 npx playwright install chromium   # once, if Playwright's Chromium is not installed yet
 node build.mjs                 # bundle three.js and build all three models (about 1–2 minutes)
 node build.mjs studio          # rebuild only one model
+node build.mjs --three-only    # rebuild only the three.js bundle and the .glb.js copies
 ```
 
 The build runs in Playwright's Chromium.

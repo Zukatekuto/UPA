@@ -46,6 +46,12 @@ const CUBE="M12 2.5l8.5 4.75v9.5L12 21.5l-8.5-4.75v-9.5zM3.5 7.25L12 12l8.5-4.75
 const PANO="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3";
 let mvP=null;const m3url={};
 const addScript=src=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>{s.remove();no(new Error("Couldn't load "+src))};document.head.appendChild(s)});
+let t3P=null;const load3D=()=>t3P||(t3P=(window.UPA3D?Promise.resolve():(window.THREE?Promise.resolve():addScript("js/vendor/three.bundle.min.js")).then(()=>addScript("js/tour3d.js"))).then(()=>window.UPA3D).catch(e=>{t3P=null;throw e}));
+const FILE=location.protocol==="file:";
+/* opened from the files: fetch() is blocked, so the demo models come as base64 in a script */
+async function glbFromScript(name){const k="g:"+name;if(m3url[k])return m3url[k];if(!window.UPA_GLB?.[name])await addScript(`images/models/${encodeURIComponent(name)}.glb.js`);
+ const b=atob(window.UPA_GLB[name]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);delete window.UPA_GLB[name];
+ return m3url[k]=URL.createObjectURL(new Blob([u],{type:"model/gltf-binary"}))}
 const loadMV=()=>mvP||(mvP=(customElements.get("model-viewer")?Promise.resolve():addScript("js/vendor/model-viewer.min.js")).catch(e=>{mvP=null;throw e}));
 const SCANS={db:null,
  open(){return this.db||(this.db=new Promise((ok,no)=>{if(!window.indexedDB)return no(new Error("IndexedDB unavailable"));const r=indexedDB.open("upa3d",1);r.onupgradeneeded=()=>r.result.createObjectStore("scans");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}).catch(e=>{this.db=null;throw e}))},
@@ -55,7 +61,7 @@ const SCANS={db:null,
  del(k){this.drop(k);return this.run("readwrite",s=>s.delete(k)).catch(()=>{})}};
 async function modelURL(l){
  if(l.m3d){const k="s:"+l.id;if(m3url[k])return m3url[k];const b=await SCANS.get(l.id).catch(()=>null);if(b)return m3url[k]=URL.createObjectURL(b);if(!l.model)throw new Error("Scan not found")}
- if(!l.model)throw new Error("No model");return `images/models/${encodeURIComponent(l.model)}.glb`}
+ if(!l.model)throw new Error("No model");return FILE?glbFromScript(l.model):`images/models/${encodeURIComponent(l.model)}.glb`}
 async function panoURL(l){const k="p:"+l.id;if(m3url[k])return m3url[k];const b=await SCANS.get(k).catch(()=>null);if(!b)throw new Error("Photo not found");return m3url[k]=URL.createObjectURL(b)}
 let v3back=null,v3ovf="",v3ctl=null,v3seq=0;
 function v3dEl(){let d=$("#v3d");if(d)return d;
@@ -73,7 +79,7 @@ async function open3D(src,title,o={}){const d=v3dEl(),kind=o.kind||"model",seq=+
  v3ctl?.dispose();v3ctl=null;
  d.hidden=false;document.body.style.overflow="hidden";$("#v3t").textContent=title;$("#v3e").innerHTML=kind==="pano"?`${ic(PANO)}360° photo`:`${ic(CUBE)}3D tour`;$("#v3size").textContent="";$("#v3ar").innerHTML="";
  const st=$("#v3stage");st.innerHTML=`<div class="v3load"><span class="spin"></span><span>Loading…</span></div>`;setTimeout(()=>$("#v3Close").focus(),30);
- let url,mod;try{[url,mod]=await Promise.all([typeof src==="string"?src:kind==="pano"?panoURL(src):modelURL(src),import("./tour3d.js")])}
+ let url,mod;try{[url,mod]=await Promise.all([typeof src==="string"?src:kind==="pano"?panoURL(src):modelURL(src),load3D()])}
  catch(e){return seq===v3seq&&v3fail(e.message==="Scan not found"?"This scan isn't stored in this browser. The owner can upload it again from the listing form.":e.message==="Photo not found"?"This 360° photo isn't stored in this browser. The owner can upload it again from the listing form.":"")}
  if(seq!==v3seq||d.hidden)return;
  st.innerHTML="";

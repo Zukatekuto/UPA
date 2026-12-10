@@ -1,11 +1,13 @@
-/* UPA 3D tour viewer (ES module, loaded on demand by app.js).
+/* UPA 3D tour viewer (classic script, loaded on demand by app.js after js/vendor/three.bundle.min.js;
+   it works from a web address and when the site is opened from the files).
    - "Walk inside": first-person view at eye height. Joystick (or WASD / arrow keys) to walk,
      drag to look around, pinch or scroll to zoom, optional "Motion" mode that follows the phone's gyroscope.
    - "Dollhouse": the whole unit from above with the ceiling lifted off; tap a room to walk into it.
    - 360° photos: an equirectangular photo wrapped around you, drag or move the phone to look around.
    The demo interiors (images/models/*.glb) carry their floor plan in the scene extras (walkable areas,
    furniture footprints, lights and named viewpoints). Owner-uploaded scans are fitted automatically. */
-import * as THREE from './vendor/three.bundle.min.js';
+(() => {
+const THREE = window.THREE;
 
 const coarse = matchMedia('(pointer:coarse)').matches;
 const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -22,7 +24,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 
-export async function mount(stage, opts) {
+async function mount(stage, opts) {
   const { src, kind = 'model', onReady, onError, arSlot, loadModelViewer } = opts;
   const root = document.createElement('div'); root.className = 't3d' + (kind === 'pano' ? ' pano' : '');
   root.innerHTML = `<canvas class="t3c" tabindex="0" aria-label="${kind === 'pano' ? '360 degree photo' : '3D view'}. Drag to look around${kind === 'pano' ? '' : ', use the joystick or W A S D keys to walk'}."></canvas>
@@ -336,3 +338,6 @@ export async function mount(stage, opts) {
 
   return { dispose, get state() { return S; }, goSpot, setMode, render: () => { S.dirty = true; } };
 }
+
+window.UPA3D = { mount };
+})();
