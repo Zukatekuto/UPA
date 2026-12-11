@@ -69,7 +69,10 @@
   .mg-ar .ret b{position:absolute;left:-6px;top:-3px;width:12px;height:6px;border-radius:50%;background:#fff}
   .mg-ar .mvb{position:absolute;left:-40px;right:-40px;top:300px;height:620px;z-index:2;transform-origin:50% 72%}
   .mg-ar .mvb model-viewer{width:100%;height:100%;background:transparent;--poster-color:transparent}
-  .mg-ar .tap{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 0 0 2px rgba(255,255,255,.8),0 6px 16px rgba(0,0,0,.25);z-index:9}
+  .mg-ar .fing{position:absolute;left:0;top:0;width:70px;height:92px;margin:-24px 0 0 -30px;border-radius:46% 46% 40% 40%/38% 38% 62% 62%;z-index:9;opacity:0;
+    background:radial-gradient(60% 45% at 50% 30%,rgba(255,226,206,.96),rgba(226,168,138,.95) 70%,rgba(196,136,108,.95));box-shadow:0 18px 30px rgba(0,0,0,.35),inset 0 -8px 14px rgba(120,60,40,.25);transform-origin:50% 20%}
+  .mg-ar .fing::after{content:"";position:absolute;left:18px;top:8px;width:34px;height:26px;border-radius:50% 50% 45% 45%;background:linear-gradient(180deg,rgba(255,240,232,.85),rgba(240,200,184,.5))}
+  .mg-ar .rip{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:3px solid rgba(255,255,255,.9);z-index:8;opacity:0}
   .mg-ar .sim{position:absolute;left:830px;width:410px;top:966px;text-align:center;font-size:14px;font-weight:600;color:var(--mut2);letter-spacing:.02em}
   .mg-ar .sim svg{display:inline-block;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;vertical-align:-2px;margin-right:6px}`);
   MG.ar = {
@@ -81,7 +84,7 @@
         <div class="pc card"><span class="ico2">${ic("phone")}</span><div><h5>Safari on iPhone</h5><small>AR Quick Look</small></div></div></div>
       <div class="dev phone abs"><div class="notch"></div><div class="scr">
         <div class="ly v1"><div class="sb"><span>9:41</span><i></i></div>
-          <div class="top"><small>${ic("cube")}3D tour</small><b>Cobangbang studio near UNC</b></div>
+          <div class="top"><small>${ic("cube")}3D tour</small><b>Cobangbang studio near UCN</b></div>
           <div class="stg"><model-viewer id="mvA" src="/assets/models/studio.glb" camera-orbit="30deg 60deg auto" field-of-view="32deg" interaction-prompt="none" shadow-intensity="1" shadow-softness="0.9" exposure="1.05" environment-image="neutral"></model-viewer></div>
           <p class="sz">True to scale</p>
           <div class="btn">${ic("cube")}View in your space</div><p class="hint">Drag to turn · pinch to zoom</p></div>
@@ -92,9 +95,9 @@
           <div class="tip t1">${ic("phone", 1.8)}<span>Move your phone slowly to find the floor</span></div>
           <div class="tip t2">${ic("hand", 1.8)}<span>Tap to place the room</span></div>
           <div class="tip t3">${ic("route", 1.8)}<span>Walk around to explore it</span></div></div>
-        <span class="tap"></span>
+        <span class="rip"></span><span class="fing"></span>
       </div></div>
-      <p class="sim">${ic("eye")}AR preview (simulated) · real model of listing #9</p>`,
+      <p class="sim">${ic("eye")}AR preview (simulated) · on a real phone the camera shows your room</p>`,
     init(el) { needMV(); },
     busy: mvBusy,
     render(el, lt, d) {
@@ -120,31 +123,52 @@
       btn.style.transform = `scale(${1 - 0.04 * press})`; btn.style.filter = `brightness(${1 - 0.15 * press})`;
       const cam = q(el, ".cam"), kc = A.p(lt, P2, 500, "inOut");
       cam.style.opacity = kc; cam.style.visibility = kc > 0 ? "visible" : "hidden";
-      // camera drift (hand-held), then a slow walk around after placing
-      const walk = A.p(lt, P3 + 1200, D - P3 - 2200, "inOut");
-      const hx = Math.sin(lt / 900) * 6 + Math.sin(lt / 2300) * 9, hy = Math.cos(lt / 1100) * 5;
-      q(el, ".photo").style.transform = `translate(${-250 + hx - walk * 170}px,${-10 + hy - (1 - A.p(lt, P2, 2400, "inOut")) * 60}px) scale(${1 + walk * 0.04})`;
+      /* a phone held in a hand: never quite still. Layered slow sines stand in for hand tremor. */
+      const nz = (t, s) => Math.sin(t / (730 + s)) * .5 + Math.sin(t / (1270 + s * 2) + 1.3) * .32 + Math.sin(t / (2910 + s) + 2.1) * .28;
+      const held = A.lerp(0.35, 1, kc);
+      // looking for the floor: up at the wall, a glance left, then down to the floor, a small overshoot, settle
+      const key = (t, ks) => { let i = 0; while (i < ks.length - 2 && t > ks[i + 1][0]) i++; const [t0, x0, y0] = ks[i], [t1, x1, y1] = ks[i + 1]; const k = A.E.inOut(A.cl((t - t0) / (t1 - t0))); return [A.lerp(x0, x1, k), A.lerp(y0, y1, k)]; };
+      const [lx, ly] = key(lt, [[P2, -170, -150], [P2 + 500, -150, -150], [P2 + 1000, -215, -125], [P2 + 1500, -230, -120], [P2 + 2200, -262, 18], [P2 + 2450, -258, 4], [P2 + 2800, -250, 10], [1e9, -250, 10]]);
+      // after placing: a swipe turns the room, then I walk around it, with a pause halfway
+      const SW = P3 + 1800, swipe = A.p(lt, SW, 650, "out") * 38;
+      const W0 = P3 + 3000, W1 = W0 + 2600, W2 = W1 + 700, W3 = D - 1500;
+      const walkDeg = A.p(lt, W0, W1 - W0, "inOut") * 55 + A.p(lt, W2, W3 - W2, "inOut") * 50;
+      const walking = (lt > W0 && lt < W1) || (lt > W2 && lt < W3) ? 1 : 0;
+      const bob = walking * Math.sin(lt / 170) * 5, sway = walking * Math.sin(lt / 340) * 1.6;
+      const hx = nz(lt, 0) * 9 * held, hy = nz(lt, 400) * 7 * held + bob, hr = nz(lt, 900) * 0.9 * held + sway;
+      const kp2 = A.p(lt, 150, 1300, "expo");
+      ph.style.transform = `translate(${hx * 0.5}px,${(1 - kp2) * 90 + hy * 0.45}px) rotate(${(1 - kp2) * 4 + hr}deg)`;
+      q(el, ".photo").style.transform = `translate(${lx + hx * 1.6 - walkDeg * 2.6}px,${ly + hy * 1.4}px) rotate(${-hr * 0.6}deg) scale(${1 + A.p(lt, W0, W3 - W0, "inOut") * 0.03})`;
       // tips
       const t1 = q(el, ".t1"), t2 = q(el, ".t2"), t3 = q(el, ".t3");
       A.show(t1, lt, P2 + 400, { ms: 500, dy: 16, out: 5200, outMs: 250 });
       A.show(t2, lt, 5450, { ms: 500, dy: 16, out: P3 - 100, outMs: 250 });
-      A.show(t3, lt, P3 + 1300, { ms: 500, dy: 16, out: D - 2400, outMs: 300 });
+      A.show(t3, lt, W0 - 200, { ms: 500, dy: 16, out: D - 2400, outMs: 300 });
       const icon = q(t1, "svg"); icon.style.transform = `rotate(${Math.sin(lt / 260) * 14}deg) translateX(${Math.sin(lt / 520) * 4}px)`;
-      // reticle
+      // reticle: stays on the floor while the phone moves
       const ret = q(el, ".ret"), kr = A.p(lt, 5100, 500, "back") * (1 - A.p(lt, P3 + 100, 500));
       const pulse = 1 + Math.sin(lt / 240) * 0.04;
-      ret.style.opacity = Math.min(1, kr); ret.style.transform = `translate(${hx * 0.6}px,${hy * 0.6}px) scale(${kr * pulse * (1 + A.p(lt, P3, 600) * 0.6)})`;
+      ret.style.opacity = Math.min(1, kr); ret.style.transform = `translate(${hx * 1.2}px,${hy * 1.1}px) scale(${kr * pulse * (1 + A.p(lt, P3, 600) * 0.6)})`;
       // placed model
       const mvB = q(el, "#mvB"), wrap = q(el, ".mvb");
       const km = A.p(lt, P3, 900, "back"), kmo = A.p(lt, P3, 350);
-      wrap.style.opacity = kmo; wrap.style.transform = `translate(${hx * 0.6 - walk * 40}px,${hy * 0.6 + (1 - km) * -40}px) scale(${0.82 + 0.18 * km})`;
-      if (mvB.loaded) { mvB.cameraOrbit = `${-8 + walk * 105}deg ${68 - walk * 4}deg 19m`; mvB.jumpCameraToGoal(); }
+      wrap.style.opacity = kmo; wrap.style.transform = `translate(${hx * 1.2 - walkDeg * 0.5}px,${hy * 1.1 + (1 - km) * -40}px) rotate(${-hr * 0.6}deg) scale(${0.82 + 0.18 * km})`;
+      if (mvB.loaded) { mvB.cameraOrbit = `${-8 + swipe + walkDeg}deg ${68 - A.p(lt, W0, W3 - W0, "inOut") * 5}deg 19m`; mvB.jumpCameraToGoal(); }
       A.show(q(el, ".pct"), lt, P3 + 500, { ms: 500, dy: -10 });
-      // finger taps
-      const tap = q(el, ".tap");
-      const tp = (t0, x, y) => { const k = A.p(lt, t0 - 350, 300) * (1 - A.p(lt, t0 + 250, 300)); return k > 0 ? [k, x, y, A.p(lt, t0 - 60, 140)] : null; };
-      const a1 = tp(TAP1, 193 + 12, 731 + 12), a2 = tp(TAP2, 193 + 12, 652 + 12), a = a1 || a2;
-      if (a) { tap.style.opacity = a[0]; tap.style.left = a[1] + "px"; tap.style.top = a[2] + "px"; tap.style.transform = `scale(${1.15 - 0.25 * a[3]})`; } else tap.style.opacity = 0;
+      /* the finger: comes in from the lower right, presses, lifts away; a ripple where it touched */
+      const fing = q(el, ".fing"), rip = q(el, ".rip");
+      const touch = (t0, x, y, dx = 0, slide = 0) => {
+        const kin = A.p(lt, t0 - 520, 460, "out"), kout = A.p(lt, t0 + 200 + slide, 420, "in");
+        if (kin <= 0 || kout >= 1) return null;
+        const press = A.p(lt, t0 - 70, 90) * (1 - A.p(lt, t0 + 120 + slide, 120));
+        const sx = slide ? A.p(lt, t0, slide, "inOut") * dx : 0;
+        return { x: x + sx + (1 - kin) * 150 + kout * 170, y: y + (1 - kin) * 190 + kout * 220, o: Math.min(kin * 1.4, 1 - kout), press };
+      };
+      const f = touch(TAP1, 205, 742) || touch(TAP2, 205, 656) || touch(SW, 140, 560, 150, 650);
+      if (f) { fing.style.opacity = f.o; fing.style.transform = `translate(${f.x}px,${f.y}px) rotate(-18deg) scale(${1 - 0.08 * f.press})`; fing.style.boxShadow = `0 ${18 - 12 * f.press}px ${30 - 16 * f.press}px rgba(0,0,0,.35),inset 0 -8px 14px rgba(120,60,40,.25)`; }
+      else fing.style.opacity = 0;
+      const rp = [[TAP1, 205, 742], [TAP2, 205, 656], [SW, 140, 560]].find(([t]) => lt >= t && lt < t + 600);
+      if (rp) { const k = A.p(lt, rp[0], 600, "out"); rip.style.opacity = 1 - k; rip.style.left = rp[1] + "px"; rip.style.top = rp[2] + "px"; rip.style.transform = `scale(${1 + k * 3})`; } else rip.style.opacity = 0;
     }
   };
 

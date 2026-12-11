@@ -8,7 +8,7 @@ const arg = (k, d) => { const i = a.indexOf("--" + k); if (i < 0) return d; cons
 const fps = +arg("fps", 60), jobs = +arg("jobs", 4);
 const ROOT = path.join(__dirname, ".."), LOGS = path.join(ROOT, "out", "logs");
 fs.mkdirSync(LOGS, { recursive: true });
-const ORDER = ["C1_ai", "B1_discover", "B2_map", "C2_account", "C3_landlord", "B3_tour", "B4_pages", "D1_tech", "A_intro", "D2_end"];
+const ORDER = ["B3_tour", "C1_ai", "B1_discover", "B2_map", "C2_account", "C3_landlord", "C1b_aiwrite", "B4_pages", "A_intro", "D1_tech", "D2_end"];
 const todo = (a.length ? a : ORDER).slice();
 const t0 = Date.now(), results = [];
 function run(name) {

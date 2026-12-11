@@ -27,6 +27,7 @@
   }
   const feat = slots($("#featA"), $("#featB"));
   const tags = slots($("#tagA"), $("#tagB"));
+  const gtags = slots($("#gltA"), $("#gltB"));
   function renderFeat(t) {
     feat.els.forEach((el, i) => {
       if (i === feat.cur) {
@@ -60,7 +61,14 @@
     [...prog.children].forEach((el, i) => { const c = ch[i]; const k = A.cl((gt - c.a) / (c.b - c.a)); el.firstChild.style.width = (k * 100).toFixed(2) + "%"; });
     const cur = ch.find(c => gt >= c.a && gt < c.b) || ch[ch.length - 1];
     if (cur) { $("#chN").textContent = cur.n; $("#chT").textContent = cur.title; }
+    const sub = S.sub || ""; if ($("#chS").textContent !== sub) $("#chS").textContent = sub;
     $("#clk").textContent = A.mmss(gt);
+    if (ch.length) $("#clkT").textContent = A.mmss(ch[ch.length - 1].b);
+    // part tag, shown in motion-graphics scenes where the rail is hidden
+    const pt = $("#ptag"), PT = S.ptag;
+    if (cur) { const key = cur.n + "|" + sub; if (pt._k !== key) { pt._k = key; pt.innerHTML = `<b>${cur.n}</b><span>${cur.title}${sub ? " · " + sub : ""}</span><span class="dots">${ch.map(c => `<i class="${c === cur ? "on" : ""}"></i>`).join("")}</span>`; } }
+    const kp = PT ? (PT.v ? A.p(S._t, PT.t0, 700, "expo") : 1 - A.p(S._t, PT.t0, 400, "in")) : 0;
+    pt.style.opacity = kp; pt.style.transform = `translateY(${(1 - kp) * -10}px)`;
   }
 
   /* ---------- callouts & highlights ---------- */
@@ -175,9 +183,27 @@
     const R = S.rail || { v: 1, t0: -1e9 };
     const kr = R.v ? A.p(t, R.t0, 800, "expo") : 1 - A.p(t, R.t0, 500, "in");
     rail.style.opacity = kr; rail.style.transform = `translateX(${(1 - kr) * 40}px)`;
+    S._t = t;
     renderProg(S, (S.gt0 || 0) + t);
     if (S.feat) swap(feat, S.feat.id, S.feat.html, S.feat.t0); else swap(feat, "none", "", t);
     renderFeat(t);
+    // group frame (intro and outro): the three members together. It can grow out of / shrink into the face-cam circle.
+    const G = S.group || { v: 0, t0: -1e9 };
+    const gms = G.ms || 800, kg = G.v ? A.p(t, G.t0, gms, "inOut") : 1 - A.p(t, G.t0, gms, "inOut");
+    const gb = $("#group .gbox"), RG = [760, 168, 1080, 608, 28], RC = [1516, 672, 280, 280, 140];
+    if (G.morph) {
+      const r = RG.map((v, i) => A.lerp(RC[i], v, kg));
+      Object.assign(gb.style, { left: r[0] + "px", top: r[1] + "px", width: r[2] + "px", height: r[3] + "px", borderRadius: r[4] + "px", opacity: A.cl(kg * 4), transform: "none" });
+    } else {
+      Object.assign(gb.style, { left: RG[0] + "px", top: RG[1] + "px", width: RG[2] + "px", height: RG[3] + "px", borderRadius: RG[4] + "px", opacity: kg, transform: `translateY(${(1 - kg) * 40}px) scale(${0.96 + 0.04 * kg})` });
+    }
+    $("#group").style.visibility = kg < 0.002 ? "hidden" : "visible";
+    $("#group .gph").style.opacity = A.cl((kg - 0.6) / 0.4);
+    if (S.gtag) swap(gtags, S.gtag.key || S.gtag.name, S.gtag.name ? `<div><b>${S.gtag.name}</b><span>${S.gtag.role}</span></div>` : "", S.gtag.t0); else swap(gtags, "none", "", t);
+    gtags.els.forEach((el, i) => {
+      if (i === gtags.cur) { const k = A.show(el, t, gtags.tIn, { ms: 700, dx: -30, dy: 0 }); el.style.opacity = k * A.cl((kg - 0.8) / 0.2); }
+      else { const k = A.p(t, gtags.tOut, 260, "in"); el.style.opacity = 1 - k; if (k >= 1) el.innerHTML = ""; }
+    });
     // face cam + name tag
     const F = S.face || { v: 1, t0: -1e9 };
     const kf = F.v ? A.p(t, F.t0, 900, "expo") : 1 - A.p(t, F.t0, 500, "in");
@@ -213,7 +239,7 @@
 
   STAGE.boot = async () => {
     await document.fonts.ready;
-    await Promise.all(["800 40px 'Plus Jakarta Sans'", "500 20px 'Plus Jakarta Sans'", "700 14px 'JetBrains Mono'"].map(f => document.fonts.load(f)));
+    await Promise.all(["800 40px 'Plus Jakarta Sans'", "500 20px 'Plus Jakarta Sans'", "700 14px 'JetBrains Mono'", "700 40px Caveat", "600 40px Caveat"].map(f => document.fonts.load(f)));
     STAGE.ready = true;
   };
   window.addEventListener("load", () => STAGE.boot());

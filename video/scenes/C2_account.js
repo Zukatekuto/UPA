@@ -1,11 +1,14 @@
-/* 5:22-6:09  Mervin: sign-in with validation, booking a viewing, messaging the owner. */
+/* 5:53-6:40  Mervin: sign-in with validation, booking a viewing, messaging the owner. Opens "Accounts, booking & owners". */
 const { segment, pick, scrollTo, tag } = require("./lib");
 module.exports = {
   page: "/rent.html",
   async run(D) {
     const s = segment(D, "account", "chatowner");
-    s.feat("account", 150, "Feature 12 · Accounts", `Clear errors, <span class="g">safe passwords</span>`, `Errors show right under the field. Passwords are checked for strength and hashed with <b>SHA-256</b>. New accounts confirm a <b>6-digit code</b>.`, ["Inline validation", "Strength meter", ["Email code", "hot"]]);
-    await D.wait(400);
+    s.chapter("owners", 0, 2800);
+    s.speaker("mervin", 600);
+    s.win(1, 2100, 900);
+    s.feat("account", 2600, "Accounts", `Clear errors, <span class="g">safe passwords</span>`, `Errors show under the field. Passwords are checked and hashed. New accounts get a <b>6-digit code</b>.`, ["Strength meter", ["Email code", "hot"]]);
+    await D.wait(2500);
     await tag(D, "header button, header a", "^\\s*Sign in\\s*$", "signin");
     await D.click("[data-k=signin]", { ms: 800, post: 500 });
     const dlg = await D.rect("#authDlg");
@@ -24,14 +27,13 @@ module.exports = {
     await scrollTo(D, "#fUp [data-auth=in]", 400, 300);
     await D.click("#fUp [data-auth=in]", { ms: 700, post: 500 });
     await scrollTo(D, "#fIn [data-demo^='student1']", 400, 300);
-    await s.at("account", 14600);
+    await s.at("account", 15300);
     await D.click("#fIn [data-demo^='student1']", { ms: 900, post: 900 });
-    D.camTo("rest", 1000);
-    await D.wait(400);
-    await D.scroll(".fbar", 800);
+    D.camTo("rest", 900);
+    await D.scroll(".fbar", 700);
     // book a viewing
     await s.at("book");
-    s.feat("book", s.L("book") + 150, "Feature 13 · Book a viewing", `A calendar that knows <span class="g">the owner's hours</span>`, `Past days are blocked and only <b>half-hour slots</b> inside the owner's viewing hours can be picked.`, ["Custom calendar", "Time slots", ["Owner hours", "hot"]]);
+    s.feat("book", s.L("book") + 150, "Booking", `A calendar that knows <span class="g">the owner's hours</span>`, `Only <b>half-hour slots</b> inside the owner's viewing hours can be picked.`, ["Custom calendar", ["Owner hours", "hot"]]);
     await tag(D, "#grid article", "Cobangbang studio", "cob");
     await scrollTo(D, "[data-k=cob]", 700, 140);
     await D.click("[data-k=cob] h3", { ms: 800, post: 500 });
@@ -49,7 +51,7 @@ module.exports = {
     await s.at("book", 14200);
     // message the owner
     await s.at("chatowner");
-    s.feat("chatowner", s.L("chatowner") + 150, "Feature 14 · Messages", `Talk to the owner <span class="g">on the listing</span>`, `Quick questions in one tap. Replies land in the same chat, unread messages show in the top bar, and requests are tracked in <b>My viewings</b>.`, ["Quick questions", "Unread badge", "My viewings"]);
+    s.feat("chatowner", s.L("chatowner") + 150, "Messages", `Talk to the owner <span class="g">on the listing</span>`, `Quick questions in one tap, an unread badge, and requests in <b>My viewings</b>.`, ["Quick questions", "My viewings"]);
     await D.click("#book [data-lt=chat]", { ms: 800, post: 500 });
     await D.click("#book [data-say='Is this still available?']", { ms: 800, post: 300 });
     await D.wait(3000);

@@ -45,7 +45,8 @@ class Director {
     this.page.on("console", m => { if (m.type() === "error" && !/favicon|Failed to load resource/.test(m.text())) console.error("[console]", m.text().slice(0, 300)); });
     const q = new URLSearchParams({ site: this.opt.page || "", scene: this.opt.stageScene || "" });
     await this.page.goto(`http://localhost:${this.opt.port}/stage/stage.html?${q}`, { waitUntil: "load" });
-    await this.page.waitForFunction(() => window.STAGE && window.STAGE.ready, null, { timeout: 60000 });
+    // poll from node: in-page polling (rAF/timers) runs on the virtual clock and would never fire
+    for (let i = 0; !(await this.page.evaluate(() => !!(window.STAGE && window.STAGE.ready))); i++) { if (i > 1200) throw new Error("stage did not boot"); await new Promise(o => setTimeout(o, 50)); }
     if (this.opt.page) { await this.waitSite(); }
     this.cdp = await this.ctx.newCDPSession(this.page);
     if (this.opt.out) this.startEncoder(this.opt.out);

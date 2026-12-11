@@ -2,9 +2,10 @@
 const { P, BEATS, chapters, beat } = require("../script/script");
 
 const CHAP = {
-  1: { ey: "System demonstration", title: "Discover", who: "jaden" },
-  2: { ey: "System demonstration", title: "UPA AI &amp; tools", who: "mervin" },
-  3: { ey: "Technical explanation", title: "Under the hood", who: "lheo" },
+  ai:       { n: "02", ey: "Part 2 · System demonstration", title: "UPA AI", who: "mervin" },
+  discover: { n: "02", ey: "Part 2 · System demonstration", title: "Discover &amp; 3D tours", who: "jaden" },
+  owners:   { n: "02", ey: "Part 2 · System demonstration", title: "Accounts, booking &amp; owners", who: "mervin" },
+  tech:     { n: "03", ey: "Part 3", title: "Technical explanation", who: "lheo" },
 };
 
 /* the members' responsibilities (from the project documentation), used by the team card */
@@ -17,6 +18,7 @@ function segment(D, from, to) {
   const a = beat(from).a * 1000, b = beat(to).b * 1000;
   D.set("chapters", chapters); D.set("gt0", a);
   D.set("rail", { v: 1, t0: -9999 }); D.set("face", { v: 1, t0: -9999 }); D.set("win", { v: 1, t0: -9999, ms: 1 });
+  D.set("group", { v: 0, t0: -9999 }); D.set("ptag", null); D.set("sub", beat(from).sub || "");
   const L = id => beat(id).a * 1000 - a;
   const s = {
     a, b, dur: b - a, L,
@@ -25,7 +27,9 @@ function segment(D, from, to) {
     end: () => D.until(b - a),
     speaker(who, t0 = -9999) { const p = P[who]; D.set("speaker", { name: p.name, role: p.role, ini: p.ini, t0 }); },
     /* full-screen chapter card at local time t0 */
-    chapter(ch, t0 = 0, dur = 3400) { const c = CHAP[ch], p = P[c.who]; D.set("chap", { n: "0" + (ch + 1), ey: c.ey, title: c.title, by: p.name, role: p.role, t0, dur }); },
+    chapter(key, t0 = 0, dur = 3400) { const c = CHAP[key], p = P[c.who]; D.set("chap", { n: c.n, ey: c.ey, title: c.title, by: p.name, role: p.role, t0, dur }); },
+    /* motion-graphics only: hide the rail, show the part tag at the top left */
+    mgOnly(t0 = -9999) { D.set("rail", { v: 0, t0 }); D.set("ptag", { v: 1, t0 }); },
     /* feature card in the right rail */
     feat(id, t0, n, title, text, chips = []) {
       D.set("feat", { id, t0, html: `<div class="fn"><i></i>${n}</div><h3>${title}</h3><p>${text}</p><div class="chips">${chips.map(c => Array.isArray(c) ? `<span class="${c[1]}">${c[0]}</span>` : `<span>${c}</span>`).join("")}</div>` });
@@ -34,7 +38,7 @@ function segment(D, from, to) {
     win(v, t0, ms) { D.set("win", { v: v ? 1 : 0, t0, ms: ms || (v ? 900 : 700) }); },
     mg(list) { D.set("mg", list); },
   };
-  const first = beat(from); if (first.who) s.speaker(first.who);
+  const first = beat(from); if (first.who && P[first.who]) s.speaker(first.who);
   return s;
 }
 
