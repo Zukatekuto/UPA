@@ -1,6 +1,8 @@
 # Render Blueprint: the UPA website plus its small AI server (server.js).
-# In Render: New > Blueprint > pick this repository. When asked, paste your Groq key
-# into GROQ_API_KEY. After that, every push to the branch below updates the site.
+# In Render: New > Blueprint > pick this repository. When asked, paste at least one free AI key
+# (GROQ_API_KEY, GEMINI_API_KEY or OPENROUTER_API_KEY; leave the others empty).
+# Keys can also be added later under the service's Environment tab.
+# After that, every push to the branch below updates the site.
 services:
   - type: web
     runtime: node
@@ -12,6 +14,10 @@ services:
     healthCheckPath: /healthz
     envVars:
       - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
         sync: false
       - key: NODE_VERSION
         value: "22"

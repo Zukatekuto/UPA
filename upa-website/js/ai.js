@@ -1,13 +1,14 @@
 /* UPA AI: rental assistant, AI search and listing writer.
-   Uses a free open-weight model (GPT-OSS or Qwen) through Groq or OpenRouter when
-   config/ai-config.js has a key,
-   otherwise a built-in offline engine that reads the same listings. */
+   Uses free AI models through Groq, Google Gemini or OpenRouter: through the UPA server
+   (server.js keeps the keys) or with a key in config/ai-config.js.
+   Otherwise a built-in offline engine that reads the same listings. */
 (() => {
 const U=window.UPA;if(!U)return;
 const {esc,peso,ic,FI}=U,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const {CATS,AMEN,AREAS}=window.UPA_DATA;
 const CFG=window.UPA_AI_CONFIG||{};
-const EP={groq:"https://api.groq.com/openai/v1/chat/completions",openrouter:"https://openrouter.ai/api/v1/chat/completions"};
+const EP={groq:"https://api.groq.com/openai/v1/chat/completions",gemini:"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",openrouter:"https://openrouter.ai/api/v1/chat/completions"};
+const PNAME={groq:"Groq",gemini:"Google Gemini",openrouter:"OpenRouter"},KEYVAR={groq:"GROQ_API_KEY",gemini:"GEMINI_API_KEY",openrouter:"OPENROUTER_API_KEY"};
 /* every model UPA AI may use, in order: the main provider's models, then an optional backup provider */
 const BK=CFG.backup||{};
 let MODELS=[...(CFG.apiKey&&EP[CFG.provider||"groq"]?[CFG.model||"openai/gpt-oss-120b",...(CFG.fallbackModels||[])].map(m=>(CFG.provider||"groq")+"|"+m):[]),
@@ -21,25 +22,33 @@ const PROXY=CFG.proxy===false?"":(CFG.proxy||"/api/ai");
 const proxyReady=!MODELS.length&&PROXY&&/^https?:$/.test(location.protocol)
  ?fetch(PROXY+"/status",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.ok&&Array.isArray(j.models)&&j.models.length){MODELS=j.models.map(m=>"proxy:"+m);model=pickModel();document.dispatchEvent(new Event("upa:aimodel"))}}).catch(()=>{})
  :Promise.resolve();
-const modelName=()=>{const m=(model||"").split("|").pop().toLowerCase();return /gpt-oss-120b/.test(m)?"GPT-OSS 120B":/gpt-oss-20b/.test(m)?"GPT-OSS 20B":/qwen/.test(m)?"Qwen":/llama-3\.3|70b/.test(m)?"Llama 3.3 70B":/llama/.test(m)?"Llama":m.split("/").pop()};
+const modelName=()=>{const m=(model||"").split("|").pop().toLowerCase(),g=(m.match(/gemini-(\d[\d.]*)/)||[])[1];
+ return /gpt-oss-120b/.test(m)?"GPT-OSS 120B":/gpt-oss-20b/.test(m)?"GPT-OSS 20B":/qwen/.test(m)?"Qwen":/llama-3\.3|70b/.test(m)?"Llama 3.3 70B":/llama/.test(m)?"Llama":
+  /gemini/.test(m)?"Gemini"+(g?" "+g:"")+(/flash-lite/.test(m)?" Flash-Lite":/flash/.test(m)?" Flash":/pro/.test(m)?" Pro":""):
+  m==="openrouter/free"?"OpenRouter (free)":m.split("/").pop().replace(/:free$/,"")};
 const SPARK=ic(FI.sparkle);
 const BRGY=(window.UPA_MAP.G?.brgy||[]).map(b=>b.n);
 
 /* ---------- AI client (OpenAI-compatible, streaming) ---------- */
-/* Free models have a per-minute token limit each, so a busy model is skipped for a while and the
-   next one answers (each model has its own limit). Only if every model is busy for more than a few
-   seconds does UPA AI fall back to offline answers. */
-const cool={};
+/* Free models have a per-minute limit each, so a busy model is skipped for a while and the
+   next one answers (each model has its own limit). A service whose key is refused, or a model that
+   no longer exists, is skipped too, so another service can answer. Only if every model fails or is
+   busy for more than a few seconds does UPA AI fall back to offline answers. */
+/* remembered for this browser tab, so the next page doesn't try a refused key again */
+const cool=(()=>{try{return JSON.parse(sessionStorage.getItem("upa_ai_cool"))||{}}catch(e){return {}}})();
+const rest=(m,ms)=>{cool[m]=Date.now()+ms;try{sessionStorage.setItem("upa_ai_cool",JSON.stringify(cool))}catch(e){}};
 const resetMs=h=>{const v=h.get("retry-after");if(v&&isFinite(+v))return +v*1000;const t=h.get("x-ratelimit-reset-tokens")||h.get("x-ratelimit-reset-requests")||"";
  let ms=0;for(const [,n,u] of t.matchAll(/([\d.]+)(ms|h|m|s)/g))ms+=+n*({ms:1,s:1e3,m:6e4,h:36e5}[u]);return ms||20000};
 const busy=m=>(cool[m]||0)>Date.now();
 async function llm(messages,opt={}){let last;await proxyReady;
  for(let round=0;round<2;round++){
   const free=MODELS.filter(m=>!busy(m));   // the main model first whenever it has room again
-  for(const m of free){try{const out=await llm1(m,messages,opt);if(m!==model){model=m;try{sessionStorage.setItem("upa_ai_model",m)}catch(e){}document.dispatchEvent(new Event("upa:aimodel"))}return out}
+  for(const m of free){if(busy(m))continue;try{const out=await llm1(m,messages,opt);if(m!==model){model=m;try{sessionStorage.setItem("upa_ai_model",m)}catch(e){}document.dispatchEvent(new Event("upa:aimodel"))}return out}
    catch(e){last=e;if(e.name==="AbortError")throw e;
-    if(e.status===429||e.status>=500||!e.status){cool[m]=Date.now()+Math.min(e.wait||20000,10*6e4);continue}
-    if(e.status===404||(e.status===400&&/model|decommission|not found/i.test(e.message)))continue;throw e}}
+    if(e.status===429||e.status>=500||!e.status){rest(m,Math.min(e.wait||20000,10*6e4));continue}
+    if(e.status===401||e.status===403){const pre=m.split("|")[0]+"|";MODELS.forEach(x=>{if(x.startsWith(pre))rest(x,10*6e4)});continue}
+    if(e.status===404||e.status===410||(e.status===400&&/model|decommission|not found/i.test(e.message))){rest(m,30*6e4);continue}
+    if(e.status>=400&&e.status<500)continue;throw e}}
   const soon=Math.min(...MODELS.map(m=>cool[m]||0))-Date.now();
   if(round||soon>9000)break;opt.onWait?.();await new Promise(r=>setTimeout(r,Math.max(400,soon+250)))}
  throw last||Object.assign(new Error("The free AI limit was reached for now (429). Try again in a minute."),{status:429})}
@@ -48,18 +57,22 @@ async function llm1(id,messages,{json=false,onToken,max=550,signal}={}){
  const body={model:mdl,messages,temperature:json?0:CFG.temperature??.4,max_tokens:max,stream:!!onToken};
  if(/gpt-oss/i.test(mdl)&&prov==="groq")body.reasoning_effort="low";
  if(/qwen3/i.test(mdl)&&prov==="groq")body.reasoning_effort="none";
- if(json)body.response_format={type:"json_object"};
+ if(json&&(viaProxy||prov==="groq"))body.response_format={type:"json_object"};   // the server drops it again if a model refuses it
  if(viaProxy)body.provider=prov;
+ else if(prov==="gemini"||prov==="openrouter")body.max_tokens+=1500;   // room for models that think before answering
  const headers=viaProxy?{"Content-Type":"application/json"}:{"Content-Type":"application/json","Authorization":"Bearer "+key};
  if(prov==="openrouter"&&!viaProxy){headers["HTTP-Referer"]=location.origin&&location.origin!=="null"?location.origin:"https://upa.local";headers["X-Title"]="UPA Daet Rentals"}
  const r=await fetch(viaProxy?PROXY+"/chat":EP[prov],{method:"POST",headers,body:JSON.stringify(body),signal});
- if(!r.ok){let m="";try{m=(await r.json()).error?.message||""}catch(e){}const err=new Error(r.status===401?(viaProxy?"The AI key on the server was refused (401). Check GROQ_API_KEY on the server.":"The AI key was refused (401). Check apiKey in config/ai-config.js."):r.status===429?"The free AI limit was reached for now (429). Try again in a minute.":"AI service error "+r.status+(m?": "+m:""));err.status=r.status;if(r.status===429)err.wait=resetMs(r.headers);throw err}
- if(!onToken){const d=await r.json();return d.choices?.[0]?.message?.content||""}
+ if(!r.ok){let m="";try{const j=await r.json();m=(Array.isArray(j)?j[0]:j)?.error?.message||""}catch(e){}const err=new Error(r.status===401||r.status===403?(viaProxy?"The "+(PNAME[prov]||prov)+" key on the server was refused ("+r.status+"). Check "+(KEYVAR[prov]||"the key")+" on the server.":"The "+(PNAME[prov]||prov)+" key was refused ("+r.status+"). Check the apiKey in config/ai-config.js."):r.status===429?"The free AI limit was reached for now (429). Try again in a minute.":"AI service error "+r.status+(m?": "+m:""));err.status=r.status;if(r.status===429)err.wait=resetMs(r.headers);throw err}
+ if(!onToken){const d=await r.json(),t=d.choices?.[0]?.message?.content||"";if(!t.trim())throw empty();return t}
  const rd=r.body.getReader(),dec=new TextDecoder();let buf="",out="";
  for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
   while((i=buf.indexOf("\n"))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith("data:"))continue;const p=line.slice(5).trim();if(p==="[DONE]")continue;
    try{const t=JSON.parse(p).choices?.[0]?.delta?.content;if(t){out+=t;onToken(out)}}catch(e){}}}
+ if(!out.trim())throw empty();
  return out}
+/* a thinking model can spend its whole token allowance thinking and return nothing: try the next model */
+const empty=()=>Object.assign(new Error("The AI model returned an empty answer"),{status:0});
 
 document.addEventListener("upa:aimodel",()=>document.querySelectorAll(".aimn").forEach(e=>{e.textContent=modelName()+" · online";e.parentElement.querySelector(".dot")?.classList.add("on")}));
 /* ---------- understanding a request (offline parser) ---------- */
@@ -120,7 +133,7 @@ function offline(text,ctx){const t=text.toLowerCase().trim(),tl=TL(text);
  const about=ctx&&U.byId(ctx);
  if(about&&/fair|price|presyo|worth|sulit|deposit|ask|tanong|about|tell me|this place/.test(t)){const s=U.insight(about);
   return {text:`**${about.title}** is ${peso(about.price)} a month for ${U.bedTxt(about).toLowerCase()} in ${U.areaLabel(about.area)}.`+(s?` Compared with ${s.n} similar ${s.cat.toLowerCase()} on UPA (typical ${peso(s.med)}), that's ${s.lv[0].toLowerCase()}.`:"")+`\n\nGood questions to ask ${about.host}:\n- How much is the deposit and advance?\n- Are water, electricity and wifi included?\n- What's the minimum lease and the house rules?\n- Can I view it before paying anything?`,ids:[about.id]}}
- if(/^(hi|hello|hey|good (morning|afternoon|evening)|kumusta|musta|magandang)\b/.test(t)&&t.length<40)return {text:say("Hi! I'm UPA AI. Tell me what you're looking for in Daet, like “2-bedroom near UNC under ₱12,000” or “cheap room with wifi near the beach”, and I'll find matching listings.","Hello po! Ako si UPA AI. Sabihin mo lang kung ano ang hanap mo sa Daet, halimbawa “kwarto malapit sa UNC, ₱3,000 pababa, may wifi”, at hahanapan kita.")};
+ if(/^(hi|hello|hey|good (morning|afternoon|evening)|kumusta|musta|magandang)\b/.test(t)&&t.length<40)return {text:say("Hi! I'm UPA AI. Tell me what you're looking for in Daet, like “2-bedroom near UCN under ₱12,000” or “cheap room with wifi near the beach”, and I'll find matching listings.","Hello po! Ako si UPA AI. Sabihin mo lang kung ano ang hanap mo sa Daet, halimbawa “kwarto malapit sa UCN, ₱3,000 pababa, may wifi”, at hahanapan kita.")};
  if(/thank|salamat|ty\b/.test(t)&&t.length<40)return {text:say("You're welcome! Message me anytime if you want more options.","Walang anuman! Sabihan mo lang ako kung gusto mo pa ng ibang options.")};
  if(/what can you do|how (do|can) you help|ano kaya mo|sino ka|who are you/.test(t))return {text:"I can:\n- **Find listings** that match your budget, type, size and amenities\n- **Explain areas** of Daet (town centre, Bagasbas, Lag-on, Camambugan…)\n- **Check prices** against similar places\n- **Answer renting questions**: deposits, leases, viewings, scams\n- **Help owners** write a listing description"};
  if(/deposit|advance|downpayment|paunang bayad/.test(t))return {text:say("In Daet most owners ask for **1 month advance + 1–2 months deposit**; houses and commercial spaces often want 2 months deposit and a 1-year lease. Ask if the deposit is refundable and get a written receipt. Never pay before you've viewed the place and met the owner.","Sa Daet, kadalasan **1 buwang advance + 1–2 buwang deposit**. Sa bahay at commercial, madalas 2 buwang deposit at 1-taong kontrata. Humingi ng resibo at huwag magbayad bago makita ang lugar.")};
@@ -128,12 +141,12 @@ function offline(text,ctx){const t=text.toLowerCase().trim(),tl=TL(text);
  if(/how.*(list|post|advertise)|landlord|ipa-?rent|paupahan|i have a (room|house|property)/.test(t))return {text:"To list a property, click **I'm a Landlord** at the top, create a free landlord account, then **Add a listing**. Pin it on the map, add photos, and tap **Write with UPA AI** to draft the description for you. Listing is free with no commission."};
  if(/viewing|visit|tingnan|bisita|schedule/.test(t)&&!/find|looking|hanap/.test(t))return {text:"Open a listing and choose **Book a viewing**, then pick a date and time within the owner's viewing hours. You'll see the owner's reply in **My viewings**. Requesting a viewing is free."};
  if(/(lease|contract|kontrata)/.test(t))return {text:"Rooms and bed spaces are usually month-to-month. Apartments often ask for 6 months, houses and commercial spaces for 1–2 years. Read the contract, check who pays for repairs and utilities, and keep a copy."};
- if(/\b(bagasbas|beach)\b/.test(t)&&/area|like|how|okay|ok ba|maganda|good|live|safe|worth|best|place to/.test(t)&&!/find|looking|hanap|need|show|under|below|which|compare/.test(t))return {text:"**Bagasbas** is Daet's surf beach, about 4 km from the town proper. It's breezy and relaxed, with cafés and surf schools, but farther from UNC and La Consolacion (about 15–20 minutes by tricycle). Good if you love the beach or work nearby.",follow:{area:"Bagasbas"}};
- if(/town (centre|center)|poblacion|downtown/.test(t)&&/area|like|how|ok|good|live|safe|best/.test(t)&&!/find|looking|need|show|under|below|which|compare/.test(t))return {text:"The **town centre** (Barangays I–VIII) has the public market, Provincial Capitol, banks, hospitals and La Consolacion and UNC within walking distance. It's the busiest and most convenient area, so rents are a bit higher."};
- if(/which (area|barangay|part)|best (area|barangay|place to live)|saan (maganda|magandang)|compare .*(area|barangay)/.test(t))return {text:"It depends on what matters most:\n- **Town centre** (Barangays I–VIII): walk to the market, banks, La Consolacion and UNC. Most convenient, rents a bit higher.\n- **Lag-on & Camambugan**: quieter homes and townhouses near Maharlika Highway, good for families with a car.\n- **Cobangbang & San Isidro**: newer apartments and condos close to UNC.\n- **Bagasbas**: surf beach about 4 km out, relaxed but 15–20 minutes by tricycle to schools.\n- **Mancruz & Borabod**: budget dorms and bed spaces.\nTell me your budget and school or workplace and I'll pick a few."};
+ if(/\b(bagasbas|beach)\b/.test(t)&&/area|like|how|okay|ok ba|maganda|good|live|safe|worth|best|place to/.test(t)&&!/find|looking|hanap|need|show|under|below|which|compare/.test(t))return {text:"**Bagasbas** is Daet's surf beach, about 4 km from the town proper. It's breezy and relaxed, with cafés and surf schools, but farther from UCN and La Consolacion (about 15–20 minutes by tricycle). Good if you love the beach or work nearby.",follow:{area:"Bagasbas"}};
+ if(/town (centre|center)|poblacion|downtown/.test(t)&&/area|like|how|ok|good|live|safe|best/.test(t)&&!/find|looking|need|show|under|below|which|compare/.test(t))return {text:"The **town centre** (Barangays I–VIII) has the public market, Provincial Capitol, banks, hospitals and La Consolacion and UCN within walking distance. It's the busiest and most convenient area, so rents are a bit higher."};
+ if(/which (area|barangay|part)|best (area|barangay|place to live)|saan (maganda|magandang)|compare .*(area|barangay)/.test(t))return {text:"It depends on what matters most:\n- **Town centre** (Barangays I–VIII): walk to the market, banks, La Consolacion and UCN. Most convenient, rents a bit higher.\n- **Lag-on & Camambugan**: quieter homes and townhouses near Maharlika Highway, good for families with a car.\n- **Cobangbang & San Isidro**: newer apartments and condos close to UCN.\n- **Bagasbas**: surf beach about 4 km out, relaxed but 15–20 minutes by tricycle to schools.\n- **Mancruz & Borabod**: budget dorms and bed spaces.\nTell me your budget and school or workplace and I'll pick a few."};
  const p=parse(text);
  if(!hasAny(p)&&!/find|looking|need|rent|hanap|room|place|apartment|house|bahay|kwarto|unit|recommend|suggest|cheap|mura/.test(t))
-  return {text:say("I'm best at finding rentals in Daet. Try something like “studio near UNC with aircon” or “house for a family of 5 under ₱20,000”.","Mas magaling ako sa paghahanap ng paupahan sa Daet. Subukan mo: “kwarto malapit sa UNC na may aircon” o “bahay para sa pamilya, ₱20,000 pababa”.")};
+  return {text:say("I'm best at finding rentals in Daet. Try something like “studio near UCN with aircon” or “house for a family of 5 under ₱20,000”.","Mas magaling ako sa paghahanap ng paupahan sa Daet. Subukan mo: “kwarto malapit sa UCN na may aircon” o “bahay para sa pamilya, ₱20,000 pababa”.")};
  const {ls,relaxed}=match(p),top=ls.slice(0,3),d=describe(p);
  if(!top.length)return {text:say(`I couldn't find an available place for ${d.join(", ")||"that"}. Try a higher budget or fewer must-haves, or browse everything on the Rent page.`,`Wala akong nakita para sa ${d.join(", ")||"iyan"}. Subukang taasan ng kaunti ang budget o bawasan ang requirements.`),follow:p};
  const head=relaxed.length?say(`Nothing matched exactly, so here ${top.length===1?"is one place":"are places"} ${relaxed.join(" and ")}:`,`Walang eksaktong tugma, kaya heto ang pinakamalapit (${relaxed.join(", ")}):`)
@@ -152,7 +165,7 @@ Rules:
 - When you recommend listings, end with one line exactly like: [[ids: 3, 8]] (max 3 ids, most relevant first).
 - When relevant, remind renters to view the place and meet the owner before paying any deposit.
 - If asked about something unrelated to renting or living in Daet, answer briefly and steer back.
-Local notes: Town centre = Barangays I-VIII (market, Capitol, banks, La Consolacion, UNC nearby). Bagasbas = surf beach about 4 km from town. Typical terms: 1 month advance + 1-2 months deposit. Listings marked "has 3D tour/AR" have a 3D model: renters open the listing and tap View in 3D, and on a phone tap View in your space to place it at real size with AR. Owners can add a 3D scan (.glb from apps like Polycam or Scaniverse) in the listing form.
+Local notes: Town centre = Barangays I-VIII (market, Capitol, banks, La Consolacion, UCN nearby). Bagasbas = surf beach about 4 km from town. Typical terms: 1 month advance + 1-2 months deposit. Listings marked "has 3D tour/AR" have a 3D model: renters open the listing and tap View in 3D, and on a phone tap View in your space to place it at real size with AR. Owners can add a 3D scan (.glb from apps like Polycam or Scaniverse) in the listing form.
 Today is ${new Date().toDateString()}.${about?`\nThe user is looking at listing id ${about.id} (“${about.title}”).`:""}
 LISTINGS (id | title | type | ₱/month | area | size | baths | floor area | furnishing | for | amenities | distance | status | 3D):
 ${listingTable()}`}
@@ -179,7 +192,7 @@ function mini(l){return `<button class="aicard" data-view="${esc(l.id)}"><span c
 const qs=p=>{const u=new URLSearchParams();const x=toParams(p);for(const k in x)if(x[k]&&!(Array.isArray(x[k])&&!x[k].length))u.set(k,Array.isArray(x[k])?x[k].join(","):x[k]);return "rent.html?"+u};
 
 /* ---------- chat UI (floating panel and full page share this) ---------- */
-const SUGG=["Room near UNC under ₱3,000 with wifi","2-bedroom apartment in town under ₱12k","House for a family near the beach","Magkano ang deposit dito sa Daet?","Office space in the town centre","Is it safe to pay a deposit online?"];
+const SUGG=["Room near UCN under ₱3,000 with wifi","2-bedroom apartment in town under ₱12k","House for a family near the beach","Magkano ang deposit dito sa Daet?","Office space in the town centre","Is it safe to pay a deposit online?"];
 function Chat(host,{full=false,onClose}={}){
  const KEY="upa_ai_chat";let hist=[];try{hist=JSON.parse(sessionStorage.getItem(KEY))||[]}catch(e){}
  let ctx=null,busy=false,ctrl=null;
@@ -253,7 +266,7 @@ async function runSearch(text,{fromURL}={}){const note=$("#aiNote"),btn=sf?.quer
   if(!relaxed){U.goRent(toParams(p))}}
  if(note){const d=describe(p);note.hidden=false;note.innerHTML=`<span class="aiav sm">${SPARK}</span><span><b>${relaxed?"No exact match, so UPA AI "+esc(relaxed)+":":"UPA AI understood:"}</b> ${d.length?d.map(x=>`<span class="pill brand">${esc(x)}</span>`).join(" "):`keyword “${esc(text)}”`}<small class="muted"> · ${mode==="llama"?modelName():mode==="fallback"?"offline (AI model unreachable)":"offline mode"}</small></span><button class="lnk2" data-asknow="${esc(text)}">Ask UPA AI instead</button>`}
  if(!fromURL)$("#browse")?.scrollIntoView({behavior:"smooth"})}
-if(sf){U.VALID.aiSearch=()=>U.val("#aiQ")?[]:[["#aiQ","Describe what you're looking for, like “2-bedroom near UNC under ₱12,000”."]];
+if(sf){U.VALID.aiSearch=()=>U.val("#aiQ")?[]:[["#aiQ","Describe what you're looking for, like “2-bedroom near UCN under ₱12,000”."]];
  sf.addEventListener("submit",e=>{e.preventDefault();if(!U.check(sf,U.VALID.aiSearch(),{summary:false}))return;runSearch(U.val("#aiQ"))});
  $$("[data-aiex]").forEach(b=>b.addEventListener("click",()=>{$("#aiQ").value=b.dataset.aiex;U.clearErrs(sf);runSearch(b.dataset.aiex)}));
  document.addEventListener("click",e=>{const b=e.target.closest("[data-asknow]");if(b)window.UPA_AI_OPEN?.(b.dataset.asknow)});

@@ -1,28 +1,31 @@
 /* UPA AI settings (the assistant, AI search and listing writer).
 
-   UPA AI uses free open-weight AI models through Groq's free API.
+   UPA AI uses free AI models from Groq, Google Gemini or OpenRouter.
    Without a key it still works in "offline mode": a built-in engine that reads
    the listings and answers common questions, so the site can be shown offline.
 
-   Get a free Groq key (about 3 minutes, no credit card):
-   1. Go to https://console.groq.com and sign in with Google or GitHub.
-   2. Open "API Keys", click "Create API Key", copy the key (starts with gsk_).
-   3. Paste it below as apiKey and save.
+   FOR THE PUBLIC WEBSITE (server.js, for example on Render) leave apiKey empty here.
+   Put the keys on the server instead: GROQ_API_KEY, GEMINI_API_KEY and/or
+   OPENROUTER_API_KEY. One is enough; with more, UPA AI moves to the next service
+   when a model is busy. Open /api/ai/status to see which models are ready.
 
-   FREE LIMITS: on Groq's free plan each model allows about 8,000 tokens per
-   minute and 1,000 requests per day (one question uses roughly 2,000 tokens).
-   UPA AI rotates between the models below: when one is busy, the next one
-   answers, and it goes back to the main model when it has room again.
-   To change a model, put any chat model ID from https://console.groq.com/docs/models
-   in "model" or "fallbackModels". For more room, add a backup provider below,
-   or turn on Groq's pay-as-you-go plan (Settings > Billing) for much higher limits.
+   Free keys (no credit card):
+   - Groq:       https://console.groq.com > API Keys > Create API Key (starts with gsk_)
+                 about 1,000 requests a day and 8,000 tokens a minute per model.
+   - Gemini:     https://aistudio.google.com > Get API key (starts with AIza)
+                 a small free daily allowance; Google may use free-tier prompts
+                 to improve its products, so don't send private data.
+   - OpenRouter: https://openrouter.ai/keys (starts with sk-or-)
+                 "openrouter/free" picks one of its free models; 20 requests a
+                 minute and 50 a day (1,000 a day after a one-time $10 credit).
+   To change a model, put any chat model ID from that service's model list in
+   "model" or "fallbackModels" (Gemini: "gemini-3.1-flash-lite"; OpenRouter: "openrouter/free").
 
-   IMPORTANT: a key placed here can be seen by anyone who opens the website's
-   files. That's fine for a class demo on your own laptop. For a public website,
-   leave apiKey empty and run server.js (see README): the key then stays on the
-   server (GROQ_API_KEY) and the page sends questions through it automatically. */
+   ONLY FOR A DEMO ON YOUR OWN LAPTOP (opening index.html from the files) you can
+   paste a key below. A key placed here can be seen by anyone who opens the
+   website's files, so never do this on a public website. */
 window.UPA_AI_CONFIG = {
-  provider: "groq",                  // "groq" or "openrouter"
+  provider: "groq",                  // "groq", "gemini" or "openrouter"
   apiKey: "",                        // paste your key here
   model: "openai/gpt-oss-120b",      // main model
   fallbackModels: ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"],  // used when the main one is busy
@@ -30,11 +33,10 @@ window.UPA_AI_CONFIG = {
   proxy: "/api/ai",                  // the UPA server's AI address, used when apiKey is empty
 
   /* Optional backup provider, used only when every model above is busy.
-     OpenRouter (https://openrouter.ai, free account, "Keys" page) has free models:
-     search the model list for ":free" and copy IDs into "models". */
+     For example Gemini: provider "gemini", models ["gemini-3.1-flash-lite"]. */
   backup: {
-    provider: "openrouter",
-    apiKey: "",                      // paste an OpenRouter key here (starts with sk-or-)
-    models: []                       // e.g. ["some-model-id:free"]
+    provider: "openrouter",          // "openrouter", "gemini" or "groq"
+    apiKey: "",                      // paste the backup key here
+    models: ["openrouter/free"]      // OpenRouter's free-model router
   }
 };
