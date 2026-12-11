@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<meta name="claude:search" content="A full-screen teleprompter for one presenter of a timed showcase video. A running clock shows the video time, the line to say now is large and white, and the next line waits underneath with a countdown. Black background, text only; start, pause and nudge the time with keys or taps to stay in sync, like a prompter app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working prompter, nothing to look at but the words.
+   IDEA: the reading glass of a studio teleprompter.
+   PICTURE: the line itself, large, white on black.
+   COLOUR and TYPE: pure black, white for now, greys for said and next; Atkinson Hyperlegible.
+   LAYOUT: clock on top, the line in the middle, next line under it, text controls at the bottom. */
+:root{color-scheme:dark;--fs:clamp(26px,4.6vw,60px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#000;color:#fff;font:400 16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow:hidden}
+#app{height:100dvh;display:grid;grid-template-rows:auto 1fr auto;padding:max(14px,env(safe-area-inset-top)) max(4vw,16px) max(10px,env(safe-area-inset-bottom))}
+#app.mir{transform:scaleX(-1)}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap}
+#clock{font-weight:700;font-size:clamp(44px,8vw,104px);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#clock small{font-size:.32em;font-weight:400;color:#777;letter-spacing:0;margin-left:.4em}
+#status{text-align:right;font-size:clamp(16px,2vw,24px);color:#aaa;font-variant-numeric:tabular-nums}
+#status b{color:#fff;font-weight:700}
+main{overflow:hidden;display:flex;flex-direction:column;justify-content:safe center;max-width:1200px;width:100%;margin:0 auto;padding:2vh 0}
+#box{font-size:calc(var(--fs) * var(--fit,1))}
+#now{font-size:1em;line-height:1.32;font-weight:700;text-wrap:pretty}
+#now .s{color:#8c8c8c;transition:color .25s}
+#now .s.done{color:#4a4a4a}
+#now .s.cur{color:#fff}
+#now .who{display:block;font-size:.5em;font-weight:400;color:#777;margin-bottom:.35em}
+#now .dim{color:#5c5c5c;font-weight:400}
+#wait{font-size:1.25em;font-weight:700;line-height:1.15;color:#fff;font-variant-numeric:tabular-nums}
+#wait small{display:block;font-size:.42em;font-weight:400;color:#888;margin-top:.4em;line-height:1.35}
+#next{margin-top:1.1em;font-size:.62em;line-height:1.35;color:#7a7a7a}
+#next .lab{display:block;font-size:max(15px,.55em);color:#9a9a9a;margin-bottom:.3em;font-variant-numeric:tabular-nums}
+#next .lab b{color:#fff}
+footer{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 6px;transition:opacity .3s}
+footer button{background:none;border:0;color:#8a8a8a;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:8px;cursor:pointer}
+footer button:hover{color:#fff}
+footer button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+footer #play{color:#fff;font-weight:700}
+body.run footer{opacity:.35}
+#hint{text-align:center;color:#666;font-size:14px;margin:2px 0 0}
+body.run #hint{visibility:hidden}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div id="clock">0:00<small>/ 9:30</small></div>
+    <div id="status"></div>
+  </header>
+  <main id="main"><div id="box"><div id="now"></div><div id="next"></div></div></main>
+  <div>
+    <footer>
+      <button id="b5" title="Back 5 seconds">−5s</button>
+      <button id="b1" title="Back 1 second">−1s</button>
+      <button id="play">Start</button>
+      <button id="f1" title="Forward 1 second">+1s</button>
+      <button id="f5" title="Forward 5 seconds">+5s</button>
+      <button id="prev">Prev line</button>
+      <button id="nextb">Next line</button>
+      <button id="sm">A−</button>
+      <button id="lg">A+</button>
+      <button id="mir">Mirror</button>
+      <button id="fs">Full screen</button>
+      <button id="reset">Reset</button>
+    </footer>
+    <p id="hint">Press Start when the video starts playing. Space starts and pauses · ← → move 1 s (Shift for 5 s) · N / P next or previous line · M mirror</p>
+  </div>
+</div>
+<script>
+{
+const DATA = __DATA__;
+const ME = DATA.me, TOTAL = DATA.total, BEATS = DATA.beats;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const mmss = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const NAMES = DATA.names;
+
+// my lines (my own beats, and the ones all three say), split into sentences with estimated start times
+const mine = BEATS.filter(b => b.who === ME || b.who === "all").map(b => {
+  let parts;
+  if (b.who === "all") {
+    // "Lheo: ... All three: ..." -> the other speaker's part is a dim cue, the shared part is mine
+    const m = b.text.match(/^(\w+):\s*(.*?)\s*All three:\s*(.*)$/);
+    parts = m ? [{ t: m[2], cue: m[1] }, { t: m[3], lab: "All three" }] : [{ t: b.text }];
+  } else parts = b.text.split(/(?<=[.!?])\s+/).map(t => ({ t }));
+  const words = parts.map(p => p.t.split(/\s+/).length), tot = words.reduce((x, y) => x + y, 0);
+  const span = Math.min(b.b - b.a - 0.6, tot / 2.4) , k = span / tot;   // about 140 words a minute, never past the beat
+  let acc = 0;
+  parts.forEach((p, i) => { p.at = b.a + 0.3 + acc * k; acc += words[i]; });
+  return { ...b, parts };
+});
+// what the other speaker says just before each of my blocks, so I know when to come in
+const cueBefore = b => {
+  const i = BEATS.findIndex(x => x.id === b.id), prev = BEATS[i - 1];
+  if (!prev || prev.who === ME || prev.who === "all") return null;
+  return { who: NAMES[prev.who] || prev.who, last: prev.last };
+};
+
+let t = 0, playing = false, base = 0, t0 = 0, fs = 1, wake = null;
+try { const p = JSON.parse(localStorage.getItem("tp-" + ME) || "{}"); fs = p.fs || 1; if (p.mir) $("app").classList.add("mir"); } catch (e) {}
+const save = () => { try { localStorage.setItem("tp-" + ME, JSON.stringify({ fs, mir: $("app").classList.contains("mir") })); } catch (e) {} };
+const applyFs = () => document.documentElement.style.setProperty("--fs", `clamp(${Math.round(26 * fs)}px,${(4.6 * fs).toFixed(2)}vw,${Math.round(60 * fs)}px)`);
+applyFs();
+
+const now = () => playing ? Math.min(TOTAL, t0 + (performance.now() - base) / 1000) : t;
+function setT(v) { v = Math.max(0, Math.min(TOTAL, v)); if (playing) { t0 = v; base = performance.now(); } else t = v; key = ""; draw(); }
+async function play(on) {
+  if (on === playing) return;
+  if (on) { t0 = t; base = performance.now(); playing = true; try { wake = await navigator.wakeLock.request("screen"); } catch (e) {} }
+  else { t = now(); playing = false; try { wake && wake.release(); } catch (e) {} wake = null; }
+  document.body.classList.toggle("run", playing); $("play").textContent = playing ? "Pause" : (t > 0 ? "Resume" : "Start"); key = ""; draw();
+}
+
+let key = "";
+function draw() {
+  const T = now();
+  $("clock").innerHTML = `${mmss(T)}<small>/ ${mmss(TOTAL)}</small>`;
+  const cur = mine.find(b => T >= b.a && T < b.b), nxt = mine.find(b => b.a > T + 0.001 && b !== cur);
+  const speaking = BEATS.find(b => T >= b.a && T < b.b);
+  // status line
+  let st = "";
+  if (cur) st = `<b>You</b> · ${cur.frame === "group" ? "group shot" : "your camera"} · ${mmss(cur.b - T)} left`;
+  else if (T >= TOTAL) st = "End of video";
+  else if (speaking && speaking.who && NAMES[speaking.who]) st = `${esc(NAMES[speaking.who])} is talking`;
+  else st = "Music only";
+  $("status").innerHTML = st;
+  // sentence highlight inside the current line
+  const si = cur ? cur.parts.reduce((a, p, i) => T >= p.at ? i : a, 0) : -1;
+  const k = (cur ? cur.id + ":" + si : "w") + "|" + (nxt ? nxt.id : "-") + "|" + (cur ? "" : Math.ceil(nxt ? nxt.a - T : 0));
+  if (k === key) return; key = k;
+  if (cur) {
+    $("now").innerHTML = cur.parts.map((p, i) => {
+      if (p.cue) return `<span class="who">${esc(p.cue)} says</span><span class="dim">${esc(p.t)}</span> `;
+      const lab = p.lab ? `<span class="who" style="margin-top:.6em">${esc(p.lab)}, together</span>` : "";
+      return `${lab}<span class="s ${i < si ? "done" : i === si ? "cur" : ""}">${esc(p.t)}</span> `;
+    }).join("");
+  } else if (T >= TOTAL) {
+    $("now").innerHTML = `<div id="wait">That's a wrap.<small>Press Reset to go again.</small></div>`;
+  } else if (nxt) {
+    const c = cueBefore(nxt);
+    $("now").innerHTML = `<div id="wait">Your line in ${mmss(nxt.a - T)}<small>${c ? `Comes in after ${esc(c.who)}: “…${esc(c.last)}”` : ""}</small></div>`;
+  } else $("now").innerHTML = "";
+  if (nxt) {
+    const own = nxt.parts.filter(p => !p.cue), txt = cur && own.length > 1 ? esc(own[0].t) + " …" : own.map(p => esc(p.t)).join(" ");
+    $("next").innerHTML = `<span class="lab">${cur ? "Next" : "Your next line"} at <b>${mmss(nxt.a)}</b>${cur ? ` · in ${mmss(nxt.a - T)}` : ""}${nxt.frame === "group" ? " · group shot" : ""}</span>${txt}`;
+  } else $("next").innerHTML = T < TOTAL && cur ? `<span class="lab">This is your last line.</span>` : "";
+  fit();
+}
+// shrink the words until the line and the next line fit between the clock and the controls
+function fit() {
+  const m = $("main"), bx = $("box"), r = document.documentElement.style;
+  let f = 1; r.setProperty("--fit", 1);
+  const room = () => m.clientHeight - 16;
+  for (let i = 0; i < 6 && bx.offsetHeight > room(); i++) { f = Math.max(.45, f * Math.sqrt(room() / bx.offsetHeight) * .98); r.setProperty("--fit", f.toFixed(3)); }
+}
+addEventListener("resize", () => { key = ""; draw(); });
+function loop() { if (playing) { draw(); if (now() >= TOTAL) play(false); } requestAnimationFrame(loop); }
+
+const jump = dir => {
+  const T = now(), cur = mine.find(b => T >= b.a && T < b.b);
+  if (dir > 0) { const n = mine.find(b => b.a - 3 > T + 0.05); if (n) setT(n.a - 3); }
+  else { const starts = mine.map(b => b.a - 3).filter(a => a < (cur ? cur.a - 3 : T) - 0.05); setT(starts.length ? starts[starts.length - 1] : 0); }
+};
+$("play").onclick = () => play(!playing);
+$("b5").onclick = () => setT(now() - 5); $("b1").onclick = () => setT(now() - 1);
+$("f1").onclick = () => setT(now() + 1); $("f5").onclick = () => setT(now() + 5);
+$("prev").onclick = () => jump(-1); $("nextb").onclick = () => jump(1);
+$("sm").onclick = () => { fs = Math.max(.6, +(fs - .1).toFixed(2)); applyFs(); save(); key = ""; draw(); };
+$("lg").onclick = () => { fs = Math.min(1.8, +(fs + .1).toFixed(2)); applyFs(); save(); key = ""; draw(); };
+$("mir").onclick = () => { $("app").classList.toggle("mir"); save(); };
+$("fs").onclick = async () => { try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch (e) {} };
+$("reset").onclick = () => { play(false).then(() => { t = 0; $("play").textContent = "Start"; key = ""; draw(); }); };
+$("main").onclick = () => play(!playing);   // tap the words to start or pause
+addEventListener("keydown", e => {
+  if (e.target.closest && e.target.closest("button") && (e.key === " " || e.key === "Enter")) return;
+  const s = e.shiftKey ? 5 : 1;
+  if (e.key === " ") { e.preventDefault(); play(!playing); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); setT(now() - s); }
+  else if (e.key === "ArrowRight") { e.preventDefault(); setT(now() + s); }
+  else if (e.key === "n" || e.key === "N" || e.key === "ArrowDown") { e.preventDefault(); jump(1); }
+  else if (e.key === "p" || e.key === "P" || e.key === "ArrowUp") { e.preventDefault(); jump(-1); }
+  else if (e.key === "m" || e.key === "M") $("mir").click();
+  else if (e.key === "+" || e.key === "=") $("lg").click();
+  else if (e.key === "-") $("sm").click();
+  else if (e.key === "r" || e.key === "R") $("reset").click();
+});
+document.addEventListener("visibilitychange", async () => { if (playing && document.visibilityState === "visible") { try { wake = await navigator.wakeLock.request("screen"); } catch (e) {} } });
+draw(); loop();
+}
+</script>
+</body>
+</html>
