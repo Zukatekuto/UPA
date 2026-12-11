@@ -159,7 +159,7 @@ ul{margin:0 0 3mm;padding-left:5mm}li{margin-bottom:1.2mm}
   </tbody></table>
 </section>
 
-<section class="pb">
+<section style="margin-top:6mm">
   <h2><span class="n">3</span>The script</h2>
   <p>Times are from the start of the video. Speak at an easy pace (about 140 words a minute); every line was timed to fit its scene with room to breathe. A heavy line marks the moment a new speaker takes over.</p>
   ${scriptRows}
