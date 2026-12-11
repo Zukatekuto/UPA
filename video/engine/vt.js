@@ -137,8 +137,8 @@
   const eager = n => { if (n.tagName === 'IMG' && n.loading === 'lazy') n.loading = 'eager'; if (n.querySelectorAll) n.querySelectorAll('img[loading=lazy]').forEach(i => i.loading = 'eager'); };
   new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) eager(n); }).observe(document, { childList: true, subtree: true });
   const onScreen = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth; };
-  const pendingEls = () => [...[...document.images].filter(i => !i.complete && i.getAttribute('src') && onScreen(i)), ...[...document.querySelectorAll('model-viewer')].filter(m => m.src && !m.loaded && onScreen(m))];
+  const pendingEls = () => [...[...document.images].filter(i => !i.complete && i.getAttribute('src') && onScreen(i)), ...[...document.querySelectorAll('model-viewer')].filter(m => m.src && !m.loaded && onScreen(m)), ...[...document.querySelectorAll('.t3load')].filter(onScreen)];
   const pending = () => pendingEls().length;
-  const pendingList = () => pendingEls().map(e => (e.tagName === 'IMG' ? e.loading + ':' : 'mv:') + String(e.src).slice(-50));
+  const pendingList = () => pendingEls().map(e => e.classList && e.classList.contains('t3load') ? 't3d:' + e.textContent.trim() : (e.tagName === 'IMG' ? e.loading + ':' : 'mv:') + String(e.src).slice(-50));
   window.__vt = { advance, get now() { return now; }, smooth: true, EPOCH, realTimeout: R.setTimeout, scrollTo, pending, pendingList };
 })();
