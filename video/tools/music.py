@@ -11,7 +11,7 @@ import numpy as np
 
 SR = 48000
 OUT = sys.argv[1] if len(sys.argv) > 1 else "music.wav"
-DUR = float(sys.argv[2]) if len(sys.argv) > 2 else 540.0
+DUR = float(sys.argv[2]) if len(sys.argv) > 2 else 570.0
 N = int(DUR * SR)
 BPM = 96.0
 BEAT = 60.0 / BPM
@@ -19,7 +19,7 @@ BAR = 4 * BEAT
 rng = np.random.default_rng(7)
 
 # chapter times (s): intro, demo 1, demo 2, tech, ending
-T_DEMO, T_AI, T_TECH, T_END, T_OUTRO = 78.0, 255.0, 415.0, 497.0, 528.0
+T_DEMO, T_AI, T_TECH, T_END, T_OUTRO = 86.0, 167.0, 444.0, 527.0, 558.0
 
 def midi(n): return 440.0 * 2 ** ((n - 69) / 12)
 

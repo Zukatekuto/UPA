@@ -30,8 +30,8 @@ module.exports = {
     });
     await D.click([pin.x, pin.y], { ms: 800, post: 200 });
     await scrollTo(D, "#aiWrite", 800, 200);
-    const wb = await D.rect("#aiWrite");
-    D.camTo({ x: wb.x - 520, y: wb.y - 30, w: 760, h: 300, s: 1.32, q: [720, 430] }, 1100);
+    const wb = await D.rect("#aiWrite"), tb = await D.rect("#aDesc");
+    D.camTo({ x: tb.x, y: wb.y - 20, w: tb.w, h: tb.y + tb.h - wb.y + 60, s: 1.14, q: [720, 470] }, 1100);
     D.studio.pace.cps = 120;
     await D.click("#aiWrite", { ms: 800, post: 200 });
     const ta = await D.rect("#aDesc");

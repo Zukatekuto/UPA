@@ -11,6 +11,8 @@ const { execFileSync } = require("child_process");
   D.set("rail", { v: 1, t0: -9999 }); D.set("face", { v: 1, t0: -9999 });
   D.set("speaker", { name: P.lheo.name, role: P.lheo.role, ini: P.lheo.ini, t0: -9999 });
   D.set("win", { v: 0, t0: -9999, ms: 1 });
+  if (process.env.MGONLY) { D.set("rail", { v: 0, t0: -9999 }); D.set("ptag", { v: 1, t0: -9999 }); }
+  if (process.env.GROUP) { D.set("group", { v: 1, t0: -9999 }); D.set("face", { v: 0, t0: -9999 }); D.set("gtag", { key: "j", name: P.jaden.name, role: P.jaden.role, t0: -9999 }); }
   D.set("mg", [{ name, t0: 0, dur: +dur, data: Object.assign({ dur: +dur, people }, data ? JSON.parse(data) : {}) }]);
   const files = [];
   for (const t of ts.split(",").map(Number)) {

@@ -15,18 +15,19 @@
       d.setAttribute("opacity", Math.max(0, Math.min(1, (lt - t0) / 300, (t1 - lt) / 300)) * Math.sin(Math.PI * u) ** 0.5);
     });
   }
+  const TX = ":is(.mg-xconvert,.mg-xconvert2,.mg-xstack,.mg-xsystem,.mg-xdeploy,.mg-xaiflow,.mg-xtesting,.mg-xoutro)";
   const dots = (n, cls = "") => Array.from({ length: n }, () => `<circle class="dot ${cls}" r="7" opacity="0"/>`).join("");
 
-  css(`.tx .hd1{position:absolute;left:120px;top:110px;width:1700px}
-  .tx .bx{position:absolute;border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.035));box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.14),0 30px 80px rgba(0,0,0,.35)}
-  .tx .tagA,.tx .tagW{display:inline-block;font-size:16px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;padding:5px 10px;border-radius:8px}
-  .tx .tagA{color:#8EF0B4;background:rgba(61,220,132,.14);box-shadow:inset 0 0 0 1px rgba(61,220,132,.4)}
-  .tx .tagW{color:#A7D2FF;background:rgba(47,125,225,.18);box-shadow:inset 0 0 0 1px rgba(140,196,255,.45)}
-  .tx svg.wire{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:visible}
-  .tx svg.wire path{fill:none;stroke:rgba(255,255,255,.28);stroke-width:4;stroke-linecap:round}
-  .tx svg.wire .dot{fill:#FFC98B}.tx svg.wire .dot.b{fill:#8CC4FF}
-  .tx .arr{position:absolute;height:6px;border-radius:3px;background:linear-gradient(90deg,rgba(255,255,255,.2),var(--amber2));transform-origin:0 50%}
-  .tx .arr::after{content:"";position:absolute;right:-4px;top:-8px;border-left:16px solid var(--amber2);border-top:11px solid transparent;border-bottom:11px solid transparent}`);
+  css(`${TX} .hd1{position:absolute;left:120px;top:110px;width:1700px}
+  ${TX} .bx{position:absolute;border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.035));box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.14),0 30px 80px rgba(0,0,0,.35)}
+  ${TX} .tagA,${TX} .tagW{display:inline-block;font-size:16px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;padding:5px 10px;border-radius:8px}
+  ${TX} .tagA{color:#8EF0B4;background:rgba(61,220,132,.14);box-shadow:inset 0 0 0 1px rgba(61,220,132,.4)}
+  ${TX} .tagW{color:#A7D2FF;background:rgba(47,125,225,.18);box-shadow:inset 0 0 0 1px rgba(140,196,255,.45)}
+  ${TX} svg.wire{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:visible}
+  ${TX} svg.wire path{fill:none;stroke:rgba(255,255,255,.28);stroke-width:4;stroke-linecap:round}
+  ${TX} svg.wire .dot{fill:#FFC98B}${TX} svg.wire .dot.b{fill:#8CC4FF}
+  ${TX} .arr{position:absolute;height:6px;border-radius:3px;background:linear-gradient(90deg,rgba(255,255,255,.2),var(--amber2));transform-origin:0 50%}
+  ${TX} .arr::after{content:"";position:absolute;right:-4px;top:-8px;border-left:16px solid var(--amber2);border-top:11px solid transparent;border-bottom:11px solid transparent}`);
 
   /* ======================= CONVERT (Android -> web) ======================= */
   css(`.mg-xconvert .phn{top:270px;width:176px;height:382px}
@@ -34,11 +35,11 @@
   .mg-xconvert .cnt b{display:block;font-size:170px;line-height:.9;font-weight:800;letter-spacing:-.06em}
   .mg-xconvert .cnt span{display:block;margin-top:8px;font-size:28px;font-weight:700;color:rgba(255,255,255,.8)}
   .mg-xconvert .cnt .hn{position:static;display:block;margin-top:6px;font-size:40px}
-  .mg-xconvert .web{left:1100px;top:262px;width:600px}
+  .mg-xconvert .web{left:1092px;top:250px;width:566px}
   .mg-xconvert .rw{position:absolute;left:120px;width:1320px;height:86px}
   .mg-xconvert .rw .bx{top:0;height:86px;display:flex;align-items:center;gap:18px;padding:0 26px;font-size:36px;font-weight:800;letter-spacing:-.02em}
-  .mg-xconvert .rw .a{left:0;width:580px}.mg-xconvert .rw .w{left:740px;width:580px;background:linear-gradient(180deg,rgba(47,125,225,.22),rgba(47,125,225,.08));box-shadow:inset 0 0 0 1.5px rgba(140,196,255,.4)}
-  .mg-xconvert .rw .arr{left:606px;top:40px;width:104px}`);
+  .mg-xconvert .rw .a{left:0;width:624px}.mg-xconvert .rw .w{left:748px;width:572px;background:linear-gradient(180deg,rgba(47,125,225,.22),rgba(47,125,225,.08));box-shadow:inset 0 0 0 1.5px rgba(140,196,255,.4)}
+  .mg-xconvert .rw .arr{left:646px;top:40px;width:80px}`);
   const MAP = [["Activities + XML layouts", "HTML pages + CSS"], ["Bottom navigation", "Top menu"], ["Kotlin code", "JavaScript"]];
   MG.xconvert = {
     html: d => `<h2 class="xh hd1">From Android app <span class="g">to website.</span></h2>
@@ -66,23 +67,23 @@
   };
 
   /* ======================= CONVERT 2: Android-only parts rebuilt ======================= */
-  css(`.mg-xconvert2 .data{position:absolute;left:120px;top:268px;width:1320px;height:110px}
+  css(`.mg-xconvert2 .data{position:absolute;left:120px;top:262px;width:1680px;height:110px}
   .mg-xconvert2 .data .bx{top:0;height:110px;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:0 28px;font-size:40px;font-weight:800;letter-spacing:-.02em}
-  .mg-xconvert2 .data .a{left:0;width:520px}.mg-xconvert2 .data .w{left:680px;width:640px;background:linear-gradient(180deg,rgba(47,125,225,.22),rgba(47,125,225,.08));box-shadow:inset 0 0 0 1.5px rgba(140,196,255,.4)}
+  .mg-xconvert2 .data .a{left:0;width:640px}.mg-xconvert2 .data .w{left:800px;width:880px;background:linear-gradient(180deg,rgba(47,125,225,.22),rgba(47,125,225,.08));box-shadow:inset 0 0 0 1.5px rgba(140,196,255,.4)}
   .mg-xconvert2 .data .tagA,.mg-xconvert2 .data .tagW{align-self:flex-start}
-  .mg-xconvert2 .data .arr{left:548px;top:52px;width:104px}
-  .mg-xconvert2 .pair{position:absolute;top:420px;width:640px;height:580px}
-  .mg-xconvert2 .pair .phn{left:0;top:0;width:230px;height:500px}
-  .mg-xconvert2 .pair .arr{left:252px;top:240px;width:70px}
-  .mg-xconvert2 .pair .wb{position:absolute;left:342px;top:30px;width:300px;height:440px;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 30px 80px rgba(0,0,0,.5)}
+  .mg-xconvert2 .data .arr{left:668px;top:52px;width:104px}
+  .mg-xconvert2 .pair{position:absolute;top:404px;width:700px;height:620px}
+  .mg-xconvert2 .pair .phn{left:0;top:0;width:250px;height:540px}
+  .mg-xconvert2 .pair .arr{left:268px;top:262px;width:70px}
+  .mg-xconvert2 .pair .wb{position:absolute;left:358px;top:20px;width:320px;height:500px;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 30px 80px rgba(0,0,0,.5)}
   .mg-xconvert2 .pair .wb img{width:100%;height:100%;object-fit:cover}
-  .mg-xconvert2 .pair .lab{position:absolute;left:0;top:520px;width:660px;font-size:30px;font-weight:700;color:rgba(255,255,255,.85)}
+  .mg-xconvert2 .pair .lab{position:absolute;left:0;top:560px;width:700px;font-size:32px;font-weight:700;color:rgba(255,255,255,.85)}
   .mg-xconvert2 .pair .lab b{color:#fff}`);
   MG.xconvert2 = {
     html: () => `<h2 class="xh hd1">Android-only parts, <span class="g">rebuilt for the web.</span></h2>
       <div class="data"><div class="bx a"><span class="tagA">Android</span>SharedPreferences</div><span class="arr"></span><div class="bx w"><span class="tagW">Web</span>localStorage + IndexedDB</div></div>
       <div class="pair q0" style="left:120px"><div class="phn"><img src="/assets/android/date.png"></div><span class="arr"></span><div class="wb"><img src="/assets/shots/calendar.jpg"></div><p class="lab">Android date picker → <b>our calendar</b></p></div>
-      <div class="pair q1" style="left:800px"><div class="phn"><img src="/assets/android/map.jpg"></div><span class="arr"></span><div class="wb"><img src="/assets/shots/webmap.jpg"></div><p class="lab">osmdroid map → <b>our own map</b></p></div>`,
+      <div class="pair q1" style="left:828px"><div class="phn"><img src="/assets/android/map.jpg"></div><span class="arr"></span><div class="wb"><img src="/assets/shots/webmap.jpg"></div><p class="lab">osmdroid map → <b>our own map</b></p></div>`,
     render(el, lt, d) {
       const D = d.dur; fadeOut(el, lt, D, 500);
       A.rise(q(el, ".hd1"), lt, 100, { ms: 900, dy: 40, stagger: 60 });
@@ -127,28 +128,32 @@
   };
 
   /* ======================= SYSTEM: how it fits together ======================= */
-  css(`.mg-xsystem .br{left:120px;top:262px;width:900px;height:748px;padding:30px 34px}
-  .mg-xsystem .br h4,.mg-xsystem .sv h4{display:flex;align-items:center;gap:14px;font-size:24px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.7)}
+  css(`.mg-xsystem .br{left:120px;top:262px;width:880px;height:748px;padding:30px 34px;display:flex;flex-direction:column}
+  .mg-xsystem h4{display:flex;align-items:center;gap:14px;font-size:24px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.7)}
   .mg-xsystem h4 svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2}
-  .mg-xsystem .pn{margin-top:22px;padding:22px 26px;border-radius:18px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
-  .mg-xsystem .pn b{display:block;font-size:40px;font-weight:800;letter-spacing:-.025em}
-  .mg-xsystem .pn small{display:block;margin-top:4px;font-size:22px;font-weight:600;color:rgba(255,255,255,.66)}
+  .mg-xsystem .pn{flex:1;display:flex;flex-direction:column;justify-content:center;margin-top:22px;padding:18px 28px;border-radius:18px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+  .mg-xsystem .pn b{display:block;font-size:46px;font-weight:800;letter-spacing:-.025em;line-height:1.05}
+  .mg-xsystem .pn small{display:block;margin-top:6px;font-size:26px;font-weight:600;color:rgba(255,255,255,.7)}
   .mg-xsystem .chips{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
-  .mg-xsystem .chips span{font-size:28px;font-weight:700;padding:10px 20px;border-radius:999px;background:rgba(61,220,132,.14);box-shadow:inset 0 0 0 1.5px rgba(61,220,132,.45);color:#C9F7DB}
+  .mg-xsystem .chips span{font-size:30px;font-weight:700;padding:10px 22px;border-radius:999px;background:rgba(61,220,132,.14);box-shadow:inset 0 0 0 1.5px rgba(61,220,132,.45);color:#C9F7DB}
   .mg-xsystem .chips.idb span{background:rgba(56,201,192,.14);box-shadow:inset 0 0 0 1.5px rgba(56,201,192,.5);color:#C4F2EE}
-  .mg-xsystem .sv{left:1180px;top:262px;width:620px;height:300px;padding:30px 34px}
-  .mg-xsystem .sv b{display:block;margin-top:20px;font-size:56px;font-weight:800;letter-spacing:-.035em}
-  .mg-xsystem .sv small{display:block;margin-top:8px;font-size:26px;font-weight:600;color:rgba(255,255,255,.7)}
-  .mg-xsystem .lb{position:absolute;font-size:28px;font-weight:800;letter-spacing:-.01em}
-  .mg-xsystem .lb.p{left:1040px;top:318px;color:#A7D2FF}.mg-xsystem .lb.a{left:1040px;top:500px;color:var(--amber2)}`);
+  .mg-xsystem .sv{left:1180px;top:262px;width:620px;height:320px;padding:30px 34px}
+  .mg-xsystem .sv b{display:block;margin-top:22px;font-size:64px;font-weight:800;letter-spacing:-.035em;line-height:1}
+  .mg-xsystem .sv small{display:block;margin-top:12px;font-size:28px;font-weight:600;color:rgba(255,255,255,.72)}
+  .mg-xsystem .ai{left:1180px;top:690px;width:262px;height:320px;padding:28px 28px;box-shadow:inset 0 0 0 2px rgba(244,162,89,.55),0 30px 80px rgba(0,0,0,.35)}
+  .mg-xsystem .ai b{display:block;margin-top:26px;font-size:56px;font-weight:800;letter-spacing:-.035em;line-height:1}
+  .mg-xsystem .ai small{display:block;margin-top:12px;font-size:26px;font-weight:600;line-height:1.25;color:rgba(255,255,255,.72)}
+  .mg-xsystem .lb{position:absolute;font-size:28px;font-weight:800;letter-spacing:-.01em;line-height:1.1}
+  .mg-xsystem .lb.p{left:1040px;top:306px;color:#A7D2FF}.mg-xsystem .lb.a{left:1018px;top:494px;width:180px;font-size:26px;color:var(--amber2)}`);
   MG.xsystem = {
     html: () => `<h2 class="xh hd1">How it <span class="g">fits together.</span></h2>
       <div class="bx br"><h4>${ic("laptop")}The browser · the user's phone or laptop</h4>
-        <div class="pn s1"><b>Pages</b><small>HTML, CSS and JavaScript from our server</small></div>
+        <div class="pn s1"><b>Pages</b><small>HTML, CSS and JavaScript, sent by our server</small></div>
         <div class="pn s2"><b>localStorage</b><div class="chips">${["Accounts", "Listings", "Messages", "Viewings"].map(c => `<span>${c}</span>`).join("")}</div></div>
         <div class="pn s3"><b>IndexedDB</b><div class="chips idb">${["3D scans", "360° photos"].map(c => `<span>${c}</span>`).join("")}</div></div></div>
       <div class="bx sv"><h4>${ic("server")}Our server</h4><b>server.js</b><small>Node.js, on Render</small></div>
-      <svg class="wire"><path class="w1" d="M1180,360 L1030,360"/><path class="w2" d="M1030,470 L1180,470"/>${dots(4, "b")}${dots(4)}</svg>
+      <div class="bx ai"><h4>${ic("bolt")}UPA AI</h4><b>Groq</b><small>and backup<br>AI models</small></div>
+      <svg class="wire"><path class="w1" d="M1180,350 L1000,350"/><path class="w2" d="M1000,470 L1180,470"/><path class="w3" d="M1311,582 L1311,690"/>${dots(4, "b")}${dots(4)}${dots(3)}</svg>
       <span class="lb p">pages</span><span class="lb a">AI requests only</span>`,
     render(el, lt, d) {
       const D = d.dur; fadeOut(el, lt, D, 500);
@@ -164,7 +169,9 @@
       A.show(q(el, ".s3"), lt, 8900, { ms: 700, dy: 20 });
       qa(el, ".s3 .chips span").forEach((c, i) => A.show(c, lt, 9400 + i * 700, { ms: 600, dy: 10, scale: .2, e: "back" }));
       draw(q(el, ".w2"), lt, 12000, 500); A.show(q(el, ".lb.a"), lt, 12300, { ms: 500, dy: 10 });
-      stream(q(el, ".w2"), ds.slice(4), lt, 12300, D, { speed: 900 });
+      stream(q(el, ".w2"), ds.slice(4, 8), lt, 12300, D, { speed: 900 });
+      draw(q(el, ".w3"), lt, 12700, 400); A.show(q(el, ".ai"), lt, 12900, { ms: 800, dy: 30, blur: 6 });
+      stream(q(el, ".w3"), ds.slice(8), lt, 13300, D, { speed: 700 });
     }
   };
 
@@ -211,17 +218,18 @@
   };
 
   /* ======================= UPA AI: how it answers, and what happens when a model is not available ======================= */
-  css(`.mg-xaiflow .msg{left:120px;top:262px;width:560px;height:300px;padding:26px 30px}
+  css(`.mg-xaiflow .msg{left:120px;top:262px;width:560px;height:320px;padding:28px 30px}
   .mg-xaiflow .msg h4,.mg-xaiflow .srv h4{font-size:20px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.6)}
-  .mg-xaiflow .bub{margin-top:18px;padding:16px 20px;border-radius:20px 20px 6px 20px;background:#2F7DE1;font-size:30px;font-weight:700;line-height:1.25}
-  .mg-xaiflow .lst{margin-top:16px;font-family:var(--mono);font-size:21px;color:#A7D2FF}
-  .mg-xaiflow .srv{left:120px;top:640px;width:560px;height:170px;padding:26px 30px}
-  .mg-xaiflow .srv b{display:block;margin-top:12px;font-size:48px;font-weight:800;letter-spacing:-.03em}
+  .mg-xaiflow .bub{margin-top:20px;padding:18px 22px;border-radius:20px 20px 6px 20px;background:#2F7DE1;font-size:34px;font-weight:700;line-height:1.25}
+  .mg-xaiflow .lst{margin-top:20px;font-family:var(--mono);font-size:24px;color:#A7D2FF}
+  .mg-xaiflow .srv{left:120px;top:660px;width:560px;height:320px;padding:28px 30px}
+  .mg-xaiflow .srv b{display:block;margin-top:14px;font-size:58px;font-weight:800;letter-spacing:-.03em}
+  .mg-xaiflow .srv p{margin-top:14px;font-size:27px;font-weight:600;line-height:1.45;color:rgba(255,255,255,.78)}.mg-xaiflow .srv p i{font-style:normal;color:var(--amber2);margin-right:10px}
   .mg-xaiflow .ld{position:absolute;left:820px;width:620px;height:160px;padding:22px 28px 22px 100px}
   .mg-xaiflow .ld .n{position:absolute;left:26px;top:50%;margin-top:-28px;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:800;background:rgba(255,255,255,.1)}
   .mg-xaiflow .ld b{display:block;font-size:42px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
   .mg-xaiflow .ld small{display:block;margin-top:8px;font-size:24px;font-weight:600;color:rgba(255,255,255,.7)}
-  .mg-xaiflow .ld .bd{position:absolute;right:20px;top:18px;font-size:17px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:6px 12px;border-radius:8px;opacity:0}
+  .mg-xaiflow .ld .bd{position:absolute;right:20px;bottom:20px;font-size:17px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:6px 12px;border-radius:8px;opacity:0}
   .mg-xaiflow .ld .bd.on{background:rgba(52,194,122,.2);color:#8EF0B4;box-shadow:inset 0 0 0 1px rgba(52,194,122,.6)}
   .mg-xaiflow .ld .bd.off{background:rgba(244,162,89,.16);color:var(--amber2);box-shadow:inset 0 0 0 1px rgba(244,162,89,.5)}
   .mg-xaiflow .ld.act{box-shadow:inset 0 0 0 2.5px rgba(52,194,122,.8),0 30px 80px rgba(0,0,0,.35),0 0 60px rgba(52,194,122,.18)}
@@ -230,9 +238,9 @@
   MG.xaiflow = {
     html: () => `<h2 class="xh hd1">How UPA AI <span class="g">answers.</span></h2>
       <div class="bx msg"><h4>The renter's message</h4><div class="bub">malapit sa UCN, may aircon, below 5k</div><p class="lst">+ the current listings</p></div>
-      <div class="bx srv"><h4>Our server</h4><b>server.js</b></div>
+      <div class="bx srv"><h4>Our server</h4><b>server.js</b><p><i>→</i>adds the current listings<br><i>→</i>tries each model in order</p></div>
       ${LAD.map(([a, b, x], i) => `<div class="bx ld l${i}" style="top:${262 + i * 186}px"><span class="n">${i + 1}</span><b>${a}</b><small>${b}</small><span class="bd on">answering</span>${x ? `<span class="bd off">${x}</span>` : ""}</div>`).join("")}
-      <svg class="wire"><path class="w1" d="M400,562 L400,640"/><path class="w2" d="M680,725 C750,725 760,342 820,342"/>${dots(3)}${dots(4)}</svg>`,
+      <svg class="wire"><path class="w1" d="M400,582 L400,660"/><path class="w2" d="M680,820 C750,820 760,342 820,342"/>${dots(3)}${dots(4)}</svg>`,
     render(el, lt, d) {
       const D = d.dur; fadeOut(el, lt, D, 500);
       A.rise(q(el, ".hd1"), lt, 100, { ms: 900, dy: 40, stagger: 60 });
@@ -248,7 +256,7 @@
       // the wire follows the active step
       const cur = steps.reduce((a, t, i) => lt >= t ? i : a, -1);
       const y = 342 + Math.max(0, cur) * 186;
-      q(el, ".w2").setAttribute("d", `M680,725 C750,725 760,${y} 820,${y}`);
+      q(el, ".w2").setAttribute("d", `M680,820 C750,820 760,${y} 820,${y}`);
       if (cur >= 0) { draw(q(el, ".w2"), lt, steps[cur], 400); stream(q(el, ".w2"), ds.slice(3), lt, steps[cur] + 300, ends[cur], { speed: 800 }); } else { q(el, ".w2").style.strokeDashoffset = 9999; }
       LAD.forEach((_, i) => {
         const l = q(el, ".l" + i), act = lt >= steps[i] && lt < ends[i], past = lt >= ends[i];
@@ -261,27 +269,27 @@
   };
 
   /* ======================= TESTING ======================= */
-  css(`.mg-xtesting .dv{position:absolute;bottom:${1080 - 720}px;border-radius:10px;border:4px solid rgba(255,255,255,.75);background:#F4F6FA;overflow:hidden}
+  css(`.mg-xtesting .dv{position:absolute;bottom:${1080 - 590}px;border-radius:10px;border:4px solid rgba(255,255,255,.75);background:#F4F6FA;overflow:hidden}
   .mg-xtesting .dv::before{content:"";position:absolute;left:10%;right:10%;top:10%;height:12%;border-radius:4px;background:#185FA5;opacity:.75}
   .mg-xtesting .dv::after{content:"";position:absolute;left:10%;right:10%;top:30%;bottom:12%;border-radius:4px;background:repeating-linear-gradient(180deg,#C9D4E3 0 10px,transparent 10px 20px)}
   .mg-xtesting .dv.dk{background:#121A28}.mg-xtesting .dv.dk::after{background:repeating-linear-gradient(180deg,#2B3A52 0 10px,transparent 10px 20px)}
   .mg-xtesting .dv .ok{position:absolute;right:6px;top:6px;width:30px;height:30px;border-radius:50%;background:#1E9A5A;display:grid;place-items:center;z-index:2}
   .mg-xtesting .dv .ok svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:3.4}
-  .mg-xtesting .px{position:absolute;top:736px;font-size:30px;font-weight:800;letter-spacing:-.02em;text-align:center}
+  .mg-xtesting .px{position:absolute;top:602px;font-size:30px;font-weight:800;letter-spacing:-.02em;text-align:center}
   .mg-xtesting .px small{display:block;font-size:16px;font-weight:700;letter-spacing:.1em;color:rgba(255,255,255,.5)}
-  .mg-xtesting .term{left:120px;top:850px;width:760px;height:150px;padding:22px 28px;font-family:var(--mono);font-size:24px;line-height:1.5;color:#C9D4E3}
+  .mg-xtesting .term{left:120px;top:730px;width:780px;height:210px;padding:26px 30px;font-family:var(--mono);font-size:27px;line-height:1.5;color:#C9D4E3}
   .mg-xtesting .term i{font-style:normal;color:#8EF0B4}
-  .mg-xtesting .pass{position:absolute;left:930px;top:856px;display:flex;align-items:center;gap:20px;font-size:58px;font-weight:800;letter-spacing:-.035em;color:#8EF0B4}
+  .mg-xtesting .pass{position:absolute;left:950px;top:790px;display:flex;align-items:center;gap:20px;font-size:58px;font-weight:800;letter-spacing:-.035em;color:#8EF0B4}
   .mg-xtesting .pass span{width:84px;height:84px;border-radius:50%;background:#1E9A5A;display:grid;place-items:center;box-shadow:0 0 50px rgba(52,194,122,.5)}
   .mg-xtesting .pass svg{width:46px;height:46px;fill:none;stroke:#fff;stroke-width:3.2}
   .mg-xtesting .ld{position:absolute;left:1180px;top:300px;font-size:36px}`);
   const SZ = [[320, 568, "phone"], [375, 667, "phone"], [414, 896, "phone"], [768, 1024, "tablet"], [1024, 768, "tablet"], [1366, 768, "laptop"], [1920, 1080, "desktop"]];
   MG.xtesting = {
     html: () => {
-      const s = 0.205; let x = 120;
+      const s = 0.245; let x = 120;
       const parts = SZ.map(([w, h, k], i) => { const W = w * s, H = h * s, html = `<div class="dv d${i}" style="left:${x}px;width:${W}px;height:${H}px"><span class="ok">${ic("check", 3.4)}</span></div><p class="px x${i}" style="left:${x + W / 2 - 60}px;width:120px">${w}<small>${k}</small></p>`; x += W + 22; return html; });
       return `<h2 class="xh hd1">Tested on <span class="g">seven screen sizes.</span></h2>${parts.join("")}
-        <div class="bx term"><span>$ npx playwright test</span><br><i class="t1">✓ 320 to 1920 px · light and dark</i></div>
+        <div class="bx term"><span>$ npx playwright test</span><br><i class="t1">✓ every feature, 7 screen sizes</i><br><i class="t2">✓ 320 to 1920 px · light and dark</i></div>
         <p class="pass"><span>${ic("check", 3.2)}</span>All tests passed</p>`;
     },
     render(el, lt, d) {
@@ -295,7 +303,7 @@
         dv.classList.toggle("dk", lt >= 8000 + i * 120 && lt < 8000 + i * 120 + 1200 || lt >= 10600);
         const ok = q(dv, ".ok"), k = A.p(lt, 9600 + i * 90, 450, "back"); ok.style.transform = `scale(${k})`; ok.style.opacity = Math.min(1, k);
       });
-      A.show(q(el, ".t1"), lt, 8200, { ms: 500, dy: 6 });
+      A.show(q(el, ".t1"), lt, 6000, { ms: 500, dy: 6 }); A.show(q(el, ".t2"), lt, 8200, { ms: 500, dy: 6 });
       A.show(q(el, ".pass"), lt, 9800, { ms: 800, dy: 20, scale: .1, e: "back" });
     }
   };
@@ -308,18 +316,26 @@
   .mg-xoutro .tg{margin-top:14px;font-size:44px;font-weight:800;letter-spacing:-.03em}
   .mg-xoutro .ty{margin-top:56px;font-size:118px;line-height:.95;font-weight:800;letter-spacing:-.05em}
   .mg-xoutro .gb{margin-top:18px;font-size:58px}
-  .mg-xoutro .by{position:absolute;left:762px;top:806px;width:1080px;font-size:25px;line-height:1.5;font-weight:600;color:rgba(255,255,255,.72)}
-  .mg-xoutro .by b{color:#fff}`);
+  .mg-xoutro .by{position:absolute;left:762px;top:806px;width:1080px;font-size:26px;line-height:1.5;font-weight:600;color:rgba(255,255,255,.72)}
+  .mg-xoutro .by b{display:block;font-size:30px;font-weight:800;color:#fff;letter-spacing:-.01em}
+  .mg-xoutro .tm{position:absolute;left:120px;top:690px;width:600px}
+  .mg-xoutro .tm .k{font-size:20px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--amber2)}
+  .mg-xoutro .tm .p{margin-top:18px;padding-left:20px;border-left:4px solid rgba(255,255,255,.18)}
+  .mg-xoutro .tm .p b{display:block;font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+  .mg-xoutro .tm .p span{display:block;margin-top:4px;font-size:18px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.6)}`);
   MG.xoutro = {
     html: d => `<div class="l"><div class="logo"><svg viewBox="0 0 64 80">${PIN}</svg><b>UPA</b></div><p class="tg">Rent a Property in Daet</p>
       <p class="ty"><span class="xg keep">Thank you!</span></p><p class="hn gb" style="position:static">and God bless</p></div>
-      <p class="by"><b>${(d.people || []).map(p => p.name).join("</b> · <b>")}</b><br>Group UPA · BSIT 2A · College of Computing and Multimedia Studies · University of Camarines Norte</p>`,
+      <div class="tm"><p class="k">Presented by</p>${(d.people || []).map((p, i) => `<div class="p p${i}"><b>${p.name}</b><span>${p.role}</span></div>`).join("")}</div>
+      <p class="by"><b>Group UPA · BSIT 2A · IT105 Final Project</b>College of Computing and Multimedia Studies · University of Camarines Norte</p>`,
     render(el, lt, d) {
       const D = d.dur;
       draw(q(el, ".pp"), lt, 300, 900); q(el, ".pp").style.fillOpacity = A.p(lt, 800, 500); q(el, ".ph").style.opacity = A.p(lt, 1000, 400);
       A.show(q(el, ".logo"), lt, 300, { ms: 900, dy: 30, blur: 10 });
       A.show(q(el, ".tg"), lt, 900, { ms: 800, dy: 16 });
       A.show(q(el, ".by"), lt, 1500, { ms: 800, dy: 14 });
+      A.show(q(el, ".tm .k"), lt, 1700, { ms: 600, dy: 10 });
+      qa(el, ".tm .p").forEach((p, i) => A.show(p, lt, 1900 + i * 220, { ms: 700, dx: -30, dy: 0 }));
       A.show(q(el, ".ty"), lt, 5200, { ms: 900, dy: 40, blur: 10, scale: .06 });
       write(q(el, ".gb"), lt, 6400, 900);
     }

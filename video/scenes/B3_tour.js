@@ -31,53 +31,47 @@ module.exports = {
     await D.ev(() => document.activeElement && document.activeElement.blur());
     D.set("hl", []);
     await D.wait(1400);
-    // the joystick: walk forward, then bear right
-    await s.at("tour", 5000);
-    await hold([76, 611], [74, 562], 500, 1500);
-    await hold([76, 611], [104, 578], 450, 700);
+    // the joystick: walk forward
+    await s.at("tour", 4800);
+    await hold([76, 611], [74, 562], 500, 1300);
     // W A S D
-    await s.at("tour", 7600);
+    await s.at("tour", 7800);
     await D.ev(() => document.querySelector("canvas.t3c").focus({ preventScroll: true }));
     D.show(false, 250);
     const co = (on, t1) => D.set("co", [{ id: "keys", at: [720, 930], ax: 0.5, ay: 0.5, html: `${keys(on)}<span style="margin-left:6px">Keyboard</span>`, t0: D.t, t1 }]);
-    co("W", D.t + 2600);
-    await D.page.keyboard.down("w"); await D.wait(900); await D.page.keyboard.up("w");
-    co("A", D.t + 1700);
-    await D.page.keyboard.down("a"); await D.wait(500); await D.page.keyboard.up("a");
-    co("W", D.t + 1200);
-    await D.page.keyboard.down("w"); await D.wait(600); await D.page.keyboard.up("w");
-    await D.wait(200);
-    // drag to look around, the way a person does: a pause, a look one way, then back
-    await s.at("tour", 10400);
-    await D.move([700, 430], 700);
-    await D.wait(200);
-    await D.drag([520, 446], 1300, { post: 250 });
-    await D.drag([610, 400], 900, { post: 150 });
-    await D.move([760, 420], 500);
-    await D.drag([880, 436], 1100, { post: 200 });
+    co("W", D.t + 2300);
+    await D.page.keyboard.down("w"); await D.wait(800); await D.page.keyboard.up("w");
+    co("A", D.t + 1500);
+    await D.page.keyboard.down("a"); await D.wait(450); await D.page.keyboard.up("a");
+    co("W", D.t + 1000);
+    await D.page.keyboard.down("w"); await D.wait(500); await D.page.keyboard.up("w");
+    // drag to look around, the way a person does: a look one way, a pause, then back
+    await s.at("tour", 9900);
+    await D.move([700, 430], 500);
+    await D.drag([520, 446], 1300, { post: 200 });
+    await D.drag([640, 404], 900, { post: 150 });
     // the minimap
-    await s.at("tour", 15200);
+    await s.at("tour", 13400);
     const mp = await D.rect("canvas.t3map");
     D.camTo({ x: mp.x - 120, y: mp.y, w: mp.w + 120, h: mp.h, s: 1.45, q: [1020, 380] }, 1200);
-    D.set("hl", [{ id: "mm", x: mp.x, y: mp.y, w: mp.w, h: mp.h, r: 14, pad: 6, t0: D.t + 700, t1: D.t + 3800 }]);
+    D.set("hl", [{ id: "mm", x: mp.x, y: mp.y, w: mp.w, h: mp.h, r: 14, pad: 6, t0: D.t + 700, t1: D.t + 3500 }]);
     await D.move([mp.x - 40, mp.y + mp.h * 0.7], 1000);
-    await D.wait(2900);
+    await D.wait(2600);
     D.camTo("rest", 1100);
-    await hold([76, 611], [60, 566], 500, 1200);
+    await hold([76, 611], [104, 572], 450, 1400);
     // room buttons
     await s.at("tour2");
     s.feat("tour2", s.L("tour2") + 150, "Discover · 3D tour", `Jump to a room, <span class="g">or see it all</span>`, `Room buttons, a <b>Dollhouse</b> view from above, and the true size of the place.`, ["Room buttons", "Dollhouse", ["True to scale", "hot"]]);
     D.set("hl", []);
-    await D.click([267, 705], { ms: 900, post: 1500 });
-    await D.click([355, 705], { ms: 700, post: 1300 });
-    await D.click([462, 705], { ms: 700, post: 1300 });
+    await D.click([267, 705], { ms: 900, post: 1100 });
+    await D.click([355, 705], { ms: 700, post: 1000 });
+    await D.click([462, 705], { ms: 700, post: 1000 });
     // Dollhouse
     await s.at("tour2", 5900);
-    await D.click([191, 116], { ms: 900, post: 1000 });
-    await D.move([640, 430], 700);
-    await D.drag([820, 412], 1600, { post: 300 });
-    await D.wheel(-260, 800, 8);
-    await D.wait(300);
+    await D.click([191, 116], { ms: 800, post: 700 });
+    await D.move([640, 430], 500);
+    await D.drag([820, 412], 1200, { post: 200 });
+    await D.wheel(-260, 400, 8);
     // true to scale
     await s.at("tour2", 10000);
     const r = await D.rect("#v3size");
