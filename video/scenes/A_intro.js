@@ -25,7 +25,7 @@ module.exports = {
     const t = s.L("problem");
     D.set("group", { v: 0, t0: t, ms: 650, morph: 1 });
     D.set("face", { v: 1, t0: t + 150 });
-    s.speaker("lheo", t + 300);
+    s.speaker("lheo", t - 400);   // already swapped (face hidden) before the circle appears
     await s.end();
   }
 };
