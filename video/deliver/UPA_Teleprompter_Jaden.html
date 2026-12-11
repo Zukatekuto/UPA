@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Jaden's teleprompter</title>
-<meta name="claude:search" content="A full-screen teleprompter for one presenter of a timed showcase video. A small muted copy of the video plays at the top and drives the clock, the line to say now is large and white, and the next line waits underneath with a countdown. Black background, text only; start, pause and nudge the time with keys or taps to stay in sync, like a prompter app.">
+<meta name="claude:search" content="A full-screen landscape teleprompter for one presenter of a timed showcase video. A small muted copy of the video, the clock and the controls sit in a column on the left; the line to say now fills the right side, large and white, with the next line and a countdown under it. On a phone held upright the page turns itself sideways. Black background, text only; start, pause and nudge the time with keys or taps to stay in sync, like a prompter app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -12,23 +12,40 @@
    IDEA: the reading glass of a studio teleprompter.
    PICTURE: the line itself, large, white on black.
    COLOUR and TYPE: pure black, white for now, greys for said and next; Atkinson Hyperlegible.
-   LAYOUT: clock on top, the line in the middle, next line under it, text controls at the bottom. */
-:root{color-scheme:dark;--fs:clamp(26px,4.6vw,60px)}
+   LAYOUT: landscape. Left column: muted video, clock, status, text controls. Right: the line, then the next line.
+   A phone held upright gets the whole page turned 90 degrees, so it reads sideways even with rotation lock on. */
+:root{color-scheme:dark;--fs:clamp(22px,min(3.6cqw,7.5cqh),60px)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:#000;color:#fff;font:400 16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow:hidden}
-#app{height:100dvh;display:grid;grid-template-rows:auto 1fr auto;padding:max(14px,env(safe-area-inset-top)) max(4vw,16px) max(10px,env(safe-area-inset-bottom))}
-#app.mir{transform:scaleX(-1)}
-header{display:flex;align-items:center;gap:14px clamp(16px,3vw,32px)}
-#vid{flex:none;display:block;width:clamp(170px,24vw,360px);aspect-ratio:16/9;background:#000;border-radius:8px;box-shadow:0 0 0 1px #262626;cursor:pointer}
-#info{display:flex;flex-direction:column;gap:8px}
-#clock{font-weight:700;font-size:clamp(44px,8vw,104px);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#app{position:fixed;inset:0;overflow:hidden;background:#000;container-type:size}
+#ui{width:100%;height:100%;display:grid;grid-template-columns:clamp(200px,30cqw,420px) minmax(0,1fr);gap:0 clamp(18px,3.5cqw,56px);
+  padding:max(12px,3cqh,env(safe-area-inset-top)) max(16px,3cqw,env(safe-area-inset-right)) max(12px,3cqh,env(safe-area-inset-bottom)) max(16px,3cqw,env(safe-area-inset-left))}
+#ui.mir{transform:scaleX(-1)}
+/* phone held upright: turn the page so it is still landscape */
+@media (orientation:portrait) and (pointer:coarse){
+  #app{inset:auto;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}
+}
+#side{display:flex;flex-direction:column;gap:clamp(6px,2cqh,16px);min-height:0;overflow:hidden}
+#vid{flex:none;display:block;width:min(100%,60cqh);aspect-ratio:16/9;background:#000;border-radius:8px;box-shadow:0 0 0 1px #262626;cursor:pointer}
+#clock{font-weight:700;font-size:clamp(32px,min(6.4cqw,12cqh),96px);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
 #clock small{font-size:.32em;font-weight:400;color:#777;letter-spacing:0;margin-left:.4em}
-#status{font-size:clamp(15px,2vw,24px);color:#aaa;font-variant-numeric:tabular-nums}
+#status{font-size:clamp(14px,min(1.8cqw,3.8cqh),22px);line-height:1.35;color:#aaa;font-variant-numeric:tabular-nums}
 #status b{color:#fff;font-weight:700}
-main{overflow:hidden;display:flex;flex-direction:column;justify-content:safe center;max-width:1200px;width:100%;margin:0 auto;padding:2vh 0}
-#box{font-size:calc(var(--fs) * var(--fit,1))}
-#now{font-size:1em;line-height:1.32;font-weight:700;text-wrap:pretty}
+#ctl{margin-top:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;transition:opacity .3s}
+#ctl button{background:none;border:0;color:#8a8a8a;font:inherit;font-size:clamp(13px,min(1.35cqw,3.6cqh),17px);line-height:1.15;min-height:clamp(34px,8.5cqh,48px);padding:0 2px;border-radius:8px;cursor:pointer;white-space:nowrap}
+#ctl button:hover{color:#fff}
+#ctl button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+#ctl #play{grid-column:span 3;color:#fff;font-weight:700;font-size:clamp(16px,min(1.8cqw,4.4cqh),22px)}
+#ctl #fs{grid-column:span 2}
+body.run #ctl{opacity:.35}
+#hint{color:#666;font-size:13px;line-height:1.4;margin:0}
+body.run #hint{visibility:hidden}
+@media (pointer:coarse){#hint{display:none}}
+@container (max-height:560px){#hint{display:none}}
+main{overflow:hidden;display:flex;flex-direction:column;justify-content:safe center;min-height:0;padding:1cqh 0}
+#box{font-size:calc(var(--fs) * var(--fit,1));max-width:1150px}
+#now{font-size:1em;line-height:1.3;font-weight:700;text-wrap:pretty}
 #now .s{color:#8c8c8c;transition:color .25s}
 #now .s.done{color:#4a4a4a}
 #now .s.cur{color:#fff}
@@ -36,45 +53,36 @@ main{overflow:hidden;display:flex;flex-direction:column;justify-content:safe cen
 #now .dim{color:#5c5c5c;font-weight:400}
 #wait{font-size:1.25em;font-weight:700;line-height:1.15;color:#fff;font-variant-numeric:tabular-nums}
 #wait small{display:block;font-size:.42em;font-weight:400;color:#888;margin-top:.4em;line-height:1.35}
-#next{margin-top:1.1em;font-size:.62em;line-height:1.35;color:#7a7a7a}
-#next .lab{display:block;font-size:max(15px,.55em);color:#9a9a9a;margin-bottom:.3em;font-variant-numeric:tabular-nums}
+#next{margin-top:1em;font-size:.62em;line-height:1.35;color:#7a7a7a}
+#next .lab{display:block;font-size:max(14px,.55em);color:#9a9a9a;margin-bottom:.3em;font-variant-numeric:tabular-nums}
 #next .lab b{color:#fff}
-footer{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 6px;transition:opacity .3s}
-footer button{background:none;border:0;color:#8a8a8a;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:8px;cursor:pointer}
-footer button:hover{color:#fff}
-footer button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
-footer #play{color:#fff;font-weight:700}
-body.run footer{opacity:.35}
-#hint{text-align:center;color:#666;font-size:14px;margin:2px 0 0}
-body.run #hint{visibility:hidden}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div id="app">
-  <header>
+<div id="app"><div id="ui">
+  <aside id="side">
     <video id="vid" src="UPA_Teleprompter_preview.mp4" muted playsinline preload="auto" disablepictureinpicture></video>
-    <div id="info"><div id="clock">0:00<small>/ 9:30</small></div><div id="status"></div></div>
-  </header>
-  <main id="main"><div id="box"><div id="now"></div><div id="next"></div></div></main>
-  <div>
-    <footer>
+    <div id="clock">0:00<small>/ 9:30</small></div>
+    <div id="status"></div>
+    <div id="ctl">
+      <button id="play">Start</button>
+      <button id="prev" title="Previous line">Prev</button>
+      <button id="nextb" title="Next line">Next</button>
       <button id="b5" title="Back 5 seconds">−5s</button>
       <button id="b1" title="Back 1 second">−1s</button>
-      <button id="play">Start</button>
       <button id="f1" title="Forward 1 second">+1s</button>
       <button id="f5" title="Forward 5 seconds">+5s</button>
-      <button id="prev">Prev line</button>
-      <button id="nextb">Next line</button>
-      <button id="sm">A−</button>
-      <button id="lg">A+</button>
-      <button id="mir">Mirror</button>
+      <button id="reset" title="Back to 0:00">Reset</button>
+      <button id="sm" title="Smaller words">A−</button>
+      <button id="lg" title="Bigger words">A+</button>
+      <button id="mir" title="Mirror for a glass prompter">Mirror</button>
       <button id="fs">Full screen</button>
-      <button id="reset">Reset</button>
-    </footer>
-    <p id="hint">Start plays the muted video and your lines together. Space starts and pauses · ← → move 1 s (Shift for 5 s) · N / P next or previous line · M mirror</p>
-  </div>
-</div>
+    </div>
+    <p id="hint">Space start / pause · ← → 1 s (Shift 5 s) · N / P next or previous line · M mirror</p>
+  </aside>
+  <main id="main"><div id="box"><div id="now"></div><div id="next"></div></div></main>
+</div></div>
 <script>
 {
 const DATA = {"me":"jaden","total":570,"names":{"lheo":"Lheo","jaden":"Jaden","mervin":"Mervin"},"beats":[{"id":"open","a":0,"b":5,"who":null,"frame":"none"},{"id":"hello","a":5,"b":18,"who":"lheo","frame":"group","last":"Before anything else, let us introduce ourselves."},{"id":"selfL","a":18,"b":23,"who":"lheo","frame":"group","last":"I'm Lheo Angelo Bola, our fullstack developer."},{"id":"selfJ","a":23,"b":28,"who":"jaden","frame":"group","text":"I'm Jaden Abrera, the front-end developer."},{"id":"selfM","a":28,"b":33,"who":"mervin","frame":"group","last":"And I'm Mervin Caranto, our back-end developer."},{"id":"problem","a":33,"b":48,"who":"lheo","frame":"circle","last":"Most posts don't give the exact place or the price, so renters end up visiting house after house."},{"id":"oldapp","a":48,"b":65,"who":"lheo","frame":"circle","last":"This time, our job was to turn that app into a website."},{"id":"overview","a":65,"b":86,"who":"lheo","frame":"circle","last":"Mervin will start with UPA AI."},{"id":"aisearch","a":86,"b":102,"who":"mervin","frame":"circle","last":"I'll type: malapit sa UCN, may aircon, below 5k."},{"id":"aisearch2","a":102,"b":116,"who":"mervin","frame":"circle","last":"If nothing matches, it widens the search and tells you what it changed."},{"id":"chat","a":116,"b":140,"who":"mervin","frame":"circle","last":"The reply comes in live, and it only suggests real listings from our site, as cards I can open."},{"id":"chat2","a":140,"b":152,"who":"mervin","frame":"circle","last":"It explains, then reminds you to visit the place before paying."},{"id":"aiwrite","a":152,"b":167,"who":"mervin","frame":"circle","last":"They can still edit it before posting."},{"id":"home","a":167,"b":185,"who":"jaden","frame":"circle","text":"Thanks, Mervin. Now I'll show how renters look around. This is the home page. The search box takes a barangay, a school, a street or a whole sentence, and it suggests matches while you type."},{"id":"home2","a":185,"b":195,"who":"jaden","frame":"circle","text":"Below, you can browse by property type, see the newest listings, and check the starting rent in each barangay."},{"id":"rent","a":195,"b":218,"who":"jaden","frame":"circle","text":"This is the Rent a Property page. Every listing shows up as a card and as a price pin on our map. I can filter by type, price, bedrooms and barangay, and the Filters menu adds things like Wi-Fi, aircon and 3D tour. The cards and the map update right away."},{"id":"brgy","a":218,"b":229,"who":"jaden","frame":"circle","text":"With the barangay picker, I'll choose Bagasbas. The map zooms in, outlines it in green, and only the places in Bagasbas stay."},{"id":"map","a":229,"b":247,"who":"jaden","frame":"circle","text":"The Map page shows every rental in Daet at once, with the UCN campus marked. We drew this map ourselves from OpenStreetMap data, so it works even offline. Pins close together group up, and clicking a group zooms in."},{"id":"listing","a":247,"b":266,"who":"jaden","frame":"circle","text":"Let's open a listing. It has photos, the important details, amenities, house rules and nearby places. The price check compares the rent with similar places in Daet, so you'll know if it's a good deal or a bit high."},{"id":"save","a":266,"b":275,"who":"jaden","frame":"circle","text":"Tap the heart to save it, and every listing has its own link you can share."},{"id":"tour","a":275,"b":297,"who":"jaden","frame":"circle","text":"Now, the 3D tour. Listings with a 3D badge let you walk inside the place. I can move with the joystick or the W, A, S, D keys, and drag to look around. The small map in the corner shows where I'm standing."},{"id":"tour2","a":297,"b":312,"who":"jaden","frame":"circle","text":"The room buttons take me straight to the bed, the kitchen or the bathroom. Dollhouse view shows the whole layout from above, and the size is true to scale."},{"id":"ar","a":312,"b":331,"who":"jaden","frame":"circle","text":"On a phone, View in your space opens augmented reality. I point the camera at the floor, tap to place the room, and it shows up at real size, so I can walk around it. It works in Chrome on Android and Safari on iPhone."},{"id":"pages","a":331,"b":342,"who":"jaden","frame":"circle","text":"There's also a How it works guide with a safety checklist, a page for owners, and a Help page with FAQs you can search."},{"id":"responsive","a":342,"b":353,"who":"jaden","frame":"circle","text":"And the whole site has a dark mode and fits phones, tablets and laptops. Back to you, Mervin."},{"id":"account","a":353,"b":371,"who":"mervin","frame":"circle","last":"I'll use the renter demo account."},{"id":"book","a":371,"b":386,"who":"mervin","frame":"circle","last":"Then I choose a time and a purpose, and send the request."},{"id":"chatowner","a":386,"b":400,"who":"mervin","frame":"circle","last":"The reply comes into the same chat, unread messages show at the top, and my requests are listed in My viewings."},{"id":"landlord","a":400,"b":413,"who":"mervin","frame":"circle","last":"The dashboard shows their listings, inquiries and viewing requests, and a viewing can be confirmed or declined in one click."},{"id":"addlisting","a":413,"b":433,"who":"mervin","frame":"circle","last":"Then, publish."},{"id":"manage","a":433,"b":444,"who":"mervin","frame":"circle","last":"Listings can be edited, marked as rented or deleted, and each of these asks for confirmation first."},{"id":"convert","a":444,"b":469,"who":"lheo","frame":"circle","last":"Activities became HTML pages, the bottom navigation became a top menu, and the Kotlin code was rewritten in JavaScript."},{"id":"convert2","a":469,"b":482,"who":"lheo","frame":"circle","last":"Android-only parts, like the date picker and the osmdroid map, we rebuilt for the web."},{"id":"stack","a":482,"b":498,"who":"lheo","frame":"circle","last":"Three.js runs the walk-inside 3D tours, model-viewer handles AR, the Web Crypto API hashes passwords, and OpenStreetMap data draws our map."},{"id":"system","a":498,"b":514,"who":"lheo","frame":"circle","last":"Accounts, listings, messages and viewings are saved in the browser, 3D scans and 360 photos in IndexedDB, and only AI requests go through the server."},{"id":"deploy","a":514,"b":527,"who":"lheo","frame":"circle","last":"Every push to GitHub redeploys the site."},{"id":"aiflow","a":527,"b":546,"who":"mervin","frame":"circle","last":"And if no AI can be reached, a built-in offline engine still answers."},{"id":"testing","a":546,"b":558,"who":"mervin","frame":"circle","last":"We tested every feature with automated Playwright tests at seven screen sizes, from 320 to 1920 pixels, in light and dark mode, and all of them passed."},{"id":"outro","a":558,"b":570,"who":"all","frame":"group","text":"Lheo: And that's UPA, Rent a Property in Daet, now on the web. All three: Thank you, and God bless!"}]};
@@ -106,9 +114,10 @@ const cueBefore = b => {
 };
 
 let t = 0, playing = false, base = 0, t0 = 0, fs = 1, wake = null;
-try { const p = JSON.parse(localStorage.getItem("tp-" + ME) || "{}"); fs = p.fs || 1; if (p.mir) $("app").classList.add("mir"); } catch (e) {}
-const save = () => { try { localStorage.setItem("tp-" + ME, JSON.stringify({ fs, mir: $("app").classList.contains("mir") })); } catch (e) {} };
-const applyFs = () => document.documentElement.style.setProperty("--fs", `clamp(${Math.round(26 * fs)}px,${(4.6 * fs).toFixed(2)}vw,${Math.round(60 * fs)}px)`);
+try { const p = JSON.parse(localStorage.getItem("tp-" + ME) || "{}"); fs = p.fs || 1; if (p.mir) $("ui").classList.add("mir"); } catch (e) {}
+const save = () => { try { localStorage.setItem("tp-" + ME, JSON.stringify({ fs, mir: $("ui").classList.contains("mir") })); } catch (e) {} };
+// word size follows the page box (container units), so it is right when the page is turned sideways too
+const applyFs = () => document.documentElement.style.setProperty("--fs", `clamp(${Math.round(22 * fs)}px,min(${(3.6 * fs).toFixed(2)}cqw,${(7.5 * fs).toFixed(2)}cqh),${Math.round(60 * fs)}px)`);
 applyFs();
 
 // the small muted video is the clock while it works; if it can't load, a plain timer takes over
@@ -171,7 +180,7 @@ function draw() {
   } else $("next").innerHTML = T < TOTAL && cur ? `<span class="lab">This is your last line.</span>` : "";
   fit();
 }
-// shrink the words until the line and the next line fit between the clock and the controls
+// shrink the words until the line and the next line fit in the right-hand column
 function fit() {
   const m = $("main"), bx = $("box"), r = document.documentElement.style;
   let f = 1; r.setProperty("--fit", 1);
@@ -192,8 +201,13 @@ $("f1").onclick = () => setT(now() + 1); $("f5").onclick = () => setT(now() + 5)
 $("prev").onclick = () => jump(-1); $("nextb").onclick = () => jump(1);
 $("sm").onclick = () => { fs = Math.max(.6, +(fs - .1).toFixed(2)); applyFs(); save(); key = ""; draw(); };
 $("lg").onclick = () => { fs = Math.min(1.8, +(fs + .1).toFixed(2)); applyFs(); save(); key = ""; draw(); };
-$("mir").onclick = () => { $("app").classList.toggle("mir"); save(); };
-$("fs").onclick = async () => { try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch (e) {} };
+$("mir").onclick = () => { $("ui").classList.toggle("mir"); save(); };
+$("fs").onclick = async () => {
+  try {
+    if (document.fullscreenElement) { try { screen.orientation.unlock(); } catch (e) {} await document.exitFullscreen(); }
+    else { await document.documentElement.requestFullscreen(); try { await screen.orientation.lock("landscape"); } catch (e) {} }   // phones: hold it sideways
+  } catch (e) {}
+};
 $("reset").onclick = () => { play(false).then(() => { t = 0; $("play").textContent = "Start"; key = ""; draw(); }); };
 $("main").onclick = () => play(!playing);   // tap the words to start or pause
 addEventListener("keydown", e => {
