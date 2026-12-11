@@ -83,6 +83,7 @@ main{overflow:hidden;display:flex;flex-direction:column;justify-content:safe cen
   </aside>
   <main id="main"><div id="box"><div id="now"></div><div id="next"></div></div></main>
 </div></div>
+<script type="text/plain" id="vbin">__VIDEOB64__</script>
 <script>
 {
 const DATA = __DATA__;
@@ -96,9 +97,10 @@ const NAMES = DATA.names;
 const mine = BEATS.filter(b => b.who === ME || b.who === "all").map(b => {
   let parts;
   if (b.who === "all") {
-    // "Lheo: ... All three: ..." -> the other speaker's part is a dim cue, the shared part is mine
+    // "Lheo: ... All three: ..." -> the shared part is mine; the first part is mine too if I am the one named, else a dim cue
     const m = b.text.match(/^(\w+):\s*(.*?)\s*All three:\s*(.*)$/);
-    parts = m ? [{ t: m[2], cue: m[1] }, { t: m[3], lab: "All three" }] : [{ t: b.text }];
+    const own = m && (m[1].toLowerCase() === ME || m[1] === NAMES[ME]);
+    parts = m ? [own ? { t: m[2] } : { t: m[2], cue: m[1] }, { t: m[3], lab: "All three" }] : [{ t: b.text }];
   } else parts = b.text.split(/(?<=[.!?])\s+/).map(t => ({ t }));
   const words = parts.map(p => p.t.split(/\s+/).length), tot = words.reduce((x, y) => x + y, 0);
   const span = Math.min(b.b - b.a - 0.6, tot / 2.4) , k = span / tot;   // about 140 words a minute, never past the beat
@@ -110,6 +112,7 @@ const mine = BEATS.filter(b => b.who === ME || b.who === "all").map(b => {
 const cueBefore = b => {
   const i = BEATS.findIndex(x => x.id === b.id), prev = BEATS[i - 1];
   if (!prev || prev.who === ME || prev.who === "all") return null;
+  if (!prev.who || !prev.last) return { music: true };   // nobody speaks just before: only music
   return { who: NAMES[prev.who] || prev.who, last: prev.last };
 };
 
@@ -122,6 +125,11 @@ applyFs();
 
 // the small muted video is the clock while it works; if it can't load, a plain timer takes over
 const V = $("vid"); let vOK = false, buf = false;
+// a single-file build carries the video inside the page as base64; play it from a blob so seeking works
+{ const vb = $("vbin"), b64 = vb ? vb.textContent.trim() : "";
+  if (b64) { try { const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    V.src = URL.createObjectURL(new Blob([u8], { type: "video/mp4" })); } catch (e) {} }
+  if (vb) vb.remove(); }
 const clockT = () => playing ? Math.min(TOTAL, t0 + (performance.now() - base) / 1000) : t;
 const now = () => vOK ? Math.min(TOTAL, V.currentTime) : clockT();
 function dropVideo() { const T = now(); vOK = false; if (playing) { t0 = T; base = performance.now(); } else t = T; V.style.visibility = "hidden"; key = ""; }
@@ -172,7 +180,7 @@ function draw() {
     $("now").innerHTML = `<div id="wait">That's a wrap.<small>Press Reset to go again.</small></div>`;
   } else if (nxt) {
     const c = cueBefore(nxt);
-    $("now").innerHTML = `<div id="wait">Your line in ${mmss(nxt.a - T)}<small>${c ? `Comes in after ${esc(c.who)}: “…${esc(c.last)}”` : ""}</small></div>`;
+    $("now").innerHTML = `<div id="wait">Your line in ${mmss(nxt.a - T)}<small>${c ? c.music ? "Comes in after the music." : `Comes in after ${esc(c.who)}: “…${esc(c.last)}”` : ""}</small></div>`;
   } else $("now").innerHTML = "";
   if (nxt) {
     const own = nxt.parts.filter(p => !p.cue), txt = cur && own.length > 1 ? esc(own[0].t) + " …" : own.map(p => esc(p.t)).join(" ");

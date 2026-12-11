@@ -3,3 +3,5 @@ deliver/*.mp4
 deliver/*.wav
 node_modules/
 *.log
+# single-file prompter builds carry the video inside (about 12 MB); rebuild with: node tools/teleprompter.js lheo --embed
+deliver/UPA_Teleprompter_Lheo.html
