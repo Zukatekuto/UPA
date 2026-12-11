@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jaden's teleprompter</title>
-<meta name="claude:search" content="A full-screen teleprompter for one presenter of a timed showcase video. A running clock shows the video time, the line to say now is large and white, and the next line waits underneath with a countdown. Black background, text only; start, pause and nudge the time with keys or taps to stay in sync, like a prompter app.">
+<meta name="claude:search" content="A full-screen teleprompter for one presenter of a timed showcase video. A small muted copy of the video plays at the top and drives the clock, the line to say now is large and white, and the next line waits underneath with a countdown. Black background, text only; start, pause and nudge the time with keys or taps to stay in sync, like a prompter app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -19,10 +19,12 @@ html,body{height:100%}
 body{margin:0;background:#000;color:#fff;font:400 16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow:hidden}
 #app{height:100dvh;display:grid;grid-template-rows:auto 1fr auto;padding:max(14px,env(safe-area-inset-top)) max(4vw,16px) max(10px,env(safe-area-inset-bottom))}
 #app.mir{transform:scaleX(-1)}
-header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{display:flex;align-items:center;gap:14px clamp(16px,3vw,32px)}
+#vid{flex:none;display:block;width:clamp(170px,24vw,360px);aspect-ratio:16/9;background:#000;border-radius:8px;box-shadow:0 0 0 1px #262626;cursor:pointer}
+#info{display:flex;flex-direction:column;gap:8px}
 #clock{font-weight:700;font-size:clamp(44px,8vw,104px);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 #clock small{font-size:.32em;font-weight:400;color:#777;letter-spacing:0;margin-left:.4em}
-#status{text-align:right;font-size:clamp(16px,2vw,24px);color:#aaa;font-variant-numeric:tabular-nums}
+#status{font-size:clamp(15px,2vw,24px);color:#aaa;font-variant-numeric:tabular-nums}
 #status b{color:#fff;font-weight:700}
 main{overflow:hidden;display:flex;flex-direction:column;justify-content:safe center;max-width:1200px;width:100%;margin:0 auto;padding:2vh 0}
 #box{font-size:calc(var(--fs) * var(--fit,1))}
@@ -51,8 +53,8 @@ body.run #hint{visibility:hidden}
 <body>
 <div id="app">
   <header>
-    <div id="clock">0:00<small>/ 9:30</small></div>
-    <div id="status"></div>
+    <video id="vid" src="UPA_Teleprompter_preview.mp4" muted playsinline preload="auto" disablepictureinpicture></video>
+    <div id="info"><div id="clock">0:00<small>/ 9:30</small></div><div id="status"></div></div>
   </header>
   <main id="main"><div id="box"><div id="now"></div><div id="next"></div></div></main>
   <div>
@@ -70,7 +72,7 @@ body.run #hint{visibility:hidden}
       <button id="fs">Full screen</button>
       <button id="reset">Reset</button>
     </footer>
-    <p id="hint">Press Start when the video starts playing. Space starts and pauses · ← → move 1 s (Shift for 5 s) · N / P next or previous line · M mirror</p>
+    <p id="hint">Start plays the muted video and your lines together. Space starts and pauses · ← → move 1 s (Shift for 5 s) · N / P next or previous line · M mirror</p>
   </div>
 </div>
 <script>
@@ -109,12 +111,27 @@ const save = () => { try { localStorage.setItem("tp-" + ME, JSON.stringify({ fs,
 const applyFs = () => document.documentElement.style.setProperty("--fs", `clamp(${Math.round(26 * fs)}px,${(4.6 * fs).toFixed(2)}vw,${Math.round(60 * fs)}px)`);
 applyFs();
 
-const now = () => playing ? Math.min(TOTAL, t0 + (performance.now() - base) / 1000) : t;
-function setT(v) { v = Math.max(0, Math.min(TOTAL, v)); if (playing) { t0 = v; base = performance.now(); } else t = v; key = ""; draw(); }
+// the small muted video is the clock while it works; if it can't load, a plain timer takes over
+const V = $("vid"); let vOK = false, buf = false;
+const clockT = () => playing ? Math.min(TOTAL, t0 + (performance.now() - base) / 1000) : t;
+const now = () => vOK ? Math.min(TOTAL, V.currentTime) : clockT();
+function dropVideo() { const T = now(); vOK = false; if (playing) { t0 = T; base = performance.now(); } else t = T; V.style.visibility = "hidden"; key = ""; }
+if (!V.getAttribute("src")) V.remove(); else {
+  V.muted = true;
+  const ready = () => { if (vOK) return; const T = clockT(); vOK = true; V.currentTime = T; if (playing) V.play().catch(e => { if (!e || e.name !== "AbortError") dropVideo(); }); key = ""; draw(); };
+  V.addEventListener("loadedmetadata", ready);
+  if (V.readyState >= 1) setTimeout(ready, 0);   // already loaded before this script ran
+  V.addEventListener("error", dropVideo);
+  V.addEventListener("waiting", () => { buf = true; key = ""; });
+  V.addEventListener("playing", () => { buf = false; key = ""; });
+  V.addEventListener("ended", () => play(false));
+  V.addEventListener("click", () => play(!playing));
+}
+function setT(v) { v = Math.max(0, Math.min(TOTAL, v)); if (vOK) V.currentTime = v; if (playing) { t0 = v; base = performance.now(); } else t = v; key = ""; draw(); }
 async function play(on) {
   if (on === playing) return;
-  if (on) { t0 = t; base = performance.now(); playing = true; try { wake = await navigator.wakeLock.request("screen"); } catch (e) {} }
-  else { t = now(); playing = false; try { wake && wake.release(); } catch (e) {} wake = null; }
+  if (on) { t0 = now(); base = performance.now(); playing = true; if (vOK) V.play().catch(e => { if (!e || e.name !== "AbortError") dropVideo(); }); try { wake = await navigator.wakeLock.request("screen"); } catch (e) {} }
+  else { t = now(); playing = false; if (vOK) V.pause(); try { wake && wake.release(); } catch (e) {} wake = null; }
   document.body.classList.toggle("run", playing); $("play").textContent = playing ? "Pause" : (t > 0 ? "Resume" : "Start"); key = ""; draw();
 }
 
@@ -130,6 +147,7 @@ function draw() {
   else if (T >= TOTAL) st = "End of video";
   else if (speaking && speaking.who && NAMES[speaking.who]) st = `${esc(NAMES[speaking.who])} is talking`;
   else st = "Music only";
+  if (buf && playing) st = "Video loading · " + st;
   $("status").innerHTML = st;
   // sentence highlight inside the current line
   const si = cur ? cur.parts.reduce((a, p, i) => T >= p.at ? i : a, 0) : -1;
